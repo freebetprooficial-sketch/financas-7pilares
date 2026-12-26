@@ -3,9 +3,9 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js';
+} from './logic.js?v=1798318259';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js?v=1798318259';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798318259';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -531,5 +531,5 @@ function render() {
 render();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798318259').catch(() => {});
 }

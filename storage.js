@@ -1,6 +1,6 @@
 // Salvar no aparelho (localStorage) e backup (JSON / CSV).
-import { estadoVazio } from './seed.js';
-import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js';
+import { estadoVazio } from './seed.js?v=1798318259';
+import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798318259';
 
 export const CHAVE = 'g7p-financas-v1';
 
