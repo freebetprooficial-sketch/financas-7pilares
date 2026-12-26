@@ -1,5 +1,5 @@
 // Cache do app para abrir sem internet. Ao mudar arquivos, troque a versão.
-const VERSAO = 'g7p-v3';
+const VERSAO = 'g7p-v4';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'seed.js', 'storage.js',
   'manifest.webmanifest', 'icons/icone.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

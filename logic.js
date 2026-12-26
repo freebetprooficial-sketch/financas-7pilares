@@ -123,7 +123,7 @@ export function congelarAntes(item, mes) {
 /* ---------- Lançamentos rápidos ("gastei 30,00 padaria camponesa") ---------- */
 
 const PALAVRAS_ENTRADA = ['recebi', 'ganhei', 'entrou', 'entrada', 'vendi', 'caiu', 'recebido'];
-const PALAVRAS_VERBO = ['gastei', 'paguei', 'comprei', 'gasto', 'gastos', 'saida', 'saída', 'pagamento', ...PALAVRAS_ENTRADA];
+const PALAVRAS_VERBO = ['gastei', 'paguei', 'comprei', 'abasteci', 'almocei', 'jantei', 'lanchei', 'tomei', 'peguei', 'fiz', 'fui', 'gasto', 'gastos', 'saida', 'saída', 'pagamento', ...PALAVRAS_ENTRADA];
 const PALAVRAS_RECHEIO = ['na', 'no', 'em', 'com', 'de', 'da', 'do', 'pra', 'para', 'pro', 'um', 'uma', 'reais', 'real', 'conto', 'contos', 'e'];
 const isoDia = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -155,4 +155,67 @@ export function parseLancamento(texto, hoje = new Date()) {
 }
 
 export const lancamentosDoMes = (lancamentos = [], mes) =>
-  lancamentos.filter((l) => l.data.startsWith(mes)).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+  [...lancamentos].reverse().filter((l) => l.data.startsWith(mes)).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+
+/* ---------- Categorias automáticas ---------- */
+
+export const CATEGORIAS_GASTO = ['Alimentação', 'Mercado', 'Transporte', 'Combustível', 'Casa', 'Saúde', 'Compras',
+  'Lazer', 'Assinaturas', 'Cuidados pessoais', 'Pets', 'Educação', 'Outros'];
+export const CATEGORIAS_ENTRADA = ['Recebimentos', 'Vendas', 'Outros'];
+
+// palavra exata, ou prefixo quando termina em * (ex.: farmac* pega farmácia/farmacia)
+const PALAVRAS_CATEGORIA = {
+  'Alimentação': ['padaria', 'restaura*', 'lanch*', 'ifood', 'pizza*', 'cafe', 'cafeteria', 'acai', 'almoco', 'jantar',
+    'hamburg*', 'burger', 'mcdonalds', 'bk', 'subway', 'sorvete*', 'doceria', 'confeitaria', 'pastel*', 'churras*',
+    'marmita', 'comida', 'delivery', 'rappi', 'boteco', 'cerveja', 'bar', 'salgado*', 'japones', 'sushi', 'esfiha'],
+  'Mercado': ['mercado', 'supermerc*', 'atacad*', 'assai', 'carrefour', 'feira', 'hortifruti', 'sacolao', 'acougue',
+    'mercearia', 'extra', 'pao de acucar', 'dia'],
+  'Transporte': ['uber', '99', 'taxi', 'onibus', 'metro', 'estaciona*', 'pedagio', 'passagem', 'brt', 'trem', 'cabify', 'indriver'],
+  'Combustível': ['posto', 'gasolina', 'etanol', 'alcool', 'diesel', 'combust*', 'abastec*', 'shell', 'ipiranga', 'gnv'],
+  'Casa': ['aluguel', 'luz', 'energia', 'agua', 'gas', 'internet', 'condominio', 'iptu', 'reforma', 'material de construcao',
+    'moveis', 'limpeza', 'diarista', 'faxina', 'cemig', 'copasa'],
+  'Saúde': ['farmac*', 'drogaria', 'remedi*', 'medic*', 'dentista', 'exame*', 'hospital', 'consulta', 'clinica',
+    'plano de saude', 'unimed', 'psicolog*', 'drogasil', 'pacheco', 'araujo'],
+  'Compras': ['shopee', 'amazon', 'mercado livre', 'shein', 'aliexpress', 'magalu', 'roupa*', 'loja', 'tenis', 'presente*', 'americanas', 'renner'],
+  'Lazer': ['cinema', 'show', 'viagem', 'hotel', 'airbnb', 'ingresso*', 'festa', 'parque', 'jogo', 'balada', 'praia'],
+  'Assinaturas': ['netflix', 'spotify', 'disney', 'hbo', 'prime video', 'youtube', 'assinatura', 'claude', 'chatgpt',
+    'railway', 'elevenlabs', 'icloud', 'google one', 'deezer', 'globoplay'],
+  'Cuidados pessoais': ['barbearia', 'barbeiro', 'cabelo', 'cabeleireir*', 'salao', 'manicure', 'academia', 'perfume*', 'cosmetico*', 'estetica'],
+  'Pets': ['pet', 'petshop', 'racao', 'veterinari*', 'cachorro', 'gato', 'banho e tosa'],
+  'Educação': ['curso*', 'livro*', 'escola', 'faculdade', 'mensalidade', 'material escolar', 'udemy', 'apostila'],
+};
+
+export const normalizarTexto = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/\s+/g, ' ').trim();
+
+// expressões mais longas primeiro, para "mercado livre" ganhar de "mercado"
+const REGRAS_PALAVRAS = Object.entries(PALAVRAS_CATEGORIA)
+  .flatMap(([cat, ps]) => ps.map((p) => [p, cat]))
+  .sort((a, b) => b[0].replace('*', '').length - a[0].replace('*', '').length);
+
+function casa(texto, palavra) {
+  const toks = texto.split(' ');
+  if (palavra.includes(' ')) return ` ${texto} `.includes(` ${palavra} `);
+  if (palavra.endsWith('*')) return toks.some((t) => t.startsWith(palavra.slice(0, -1)));
+  return toks.includes(palavra);
+}
+
+export function categorizar(descricao, tipo, regras = {}) {
+  const t = normalizarTexto(descricao);
+  const chaves = Object.keys(regras).sort((a, b) => b.length - a.length);
+  const regra = chaves.find((k) => t === k || t.startsWith(`${k} `));
+  if (regra) return regras[regra];
+  if (tipo === 'entrada') return t.split(' ').some((x) => x.startsWith('vend')) ? 'Vendas' : 'Recebimentos';
+  const achou = REGRAS_PALAVRAS.find(([p]) => casa(t, p));
+  return achou ? achou[1] : 'Outros';
+}
+
+export function gastosPorCategoria(lancamentos = [], mes) {
+  const tot = {};
+  lancamentosDoMes(lancamentos, mes).filter((l) => l.tipo === 'saida').forEach((l) => {
+    const c = l.categoria || 'Outros';
+    tot[c] = (tot[c] || 0) + l.valor;
+  });
+  return Object.entries(tot).map(([categoria, total]) => ({ categoria, total: centavos(total) }))
+    .sort((a, b) => b.total - a.total);
+}

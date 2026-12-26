@@ -1,7 +1,8 @@
 import {
   addMes, rangeMeses, mesAtual, nomeMes, parcelaDoMes, valorDoMes, itensDoMes, totaisDoMes,
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
-  parseLancamento, lancamentosDoMes,
+  parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
+  CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
 } from './logic.js';
 import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js';
 import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js';
@@ -135,24 +136,77 @@ function blocoAvulsos() {
   if (!ls.length) return '';
   const tot = (tipo) => ls.filter((l) => l.tipo === tipo).reduce((s, l) => s + l.valor, 0);
   const g = tot('saida'); const r = tot('entrada');
+  const cats = gastosPorCategoria(estado.lancamentos, mesSel);
+  const maior = cats[0]?.total || 1;
+  const barras = cats.length ? `<h3>Gastos por categoria</h3><div class="lista cats">${cats.map((c) => `<div class="cat-linha">
+      <div class="cat-topo"><span>${esc(c.categoria)}</span><b>${R(c.total)}</b></div>
+      <div class="cat-barra"><span style="width:${Math.max(3, (c.total / maior) * 100).toFixed(1)}%"></span></div>
+    </div>`).join('')}</div><h3>Lançamentos</h3>` : '';
   return `<h2>Lançamentos avulsos <small>${g ? `<span class="neg">−${R(g)}</span>` : ''}${g && r ? ' · ' : ''}${r ? `<span class="pos">+${R(r)}</span>` : ''}</small></h2>
-    <div class="lista">${ls.map((l) => `<div class="linha">
+    ${barras}
+    <div class="lista">${ls.map((l) => `<div class="linha clicavel" data-acao="editar-lanc" data-id="${esc(l.id)}">
       <div class="dia">${esc(Number(l.data.slice(8)))}</div>
-      <div class="info"><div class="nome">${esc(l.descricao)}</div></div>
+      <div class="info"><div class="nome">${esc(l.descricao)}</div><div class="nota"><span class="chip cat">${esc(l.categoria || 'Outros')}</span></div></div>
       <span class="valor ${l.tipo === 'saida' ? 'neg' : 'pos'}">${l.tipo === 'saida' ? '−' : '+'}${R(l.valor)}</span>
       <button class="check apagar" data-acao="apagar-lanc" data-id="${esc(l.id)}" aria-label="Apagar lançamento">×</button>
     </div>`).join('')}</div>`;
 }
 
+const categoriasDe = (tipo) => {
+  const lista = [...(tipo === 'saida' ? CATEGORIAS_GASTO : CATEGORIAS_ENTRADA)];
+  estado.lancamentos.forEach((l) => { if (l.tipo === tipo && l.categoria && !lista.includes(l.categoria)) lista.splice(lista.length - 1, 0, l.categoria); });
+  return lista;
+};
+
+function dialogoLancamento(id) {
+  const l = estado.lancamentos.find((x) => x.id === id);
+  abrir(`<form method="dialog" id="f-lanc">
+    <h2>${l.tipo === 'saida' ? 'Gasto' : 'Entrada'}</h2>
+    <div class="campo"><label for="ld">Descrição</label><input id="ld" name="ld" value="${esc(l.descricao)}"></div>
+    <div class="dupla">
+      <div class="campo"><label for="lv">Valor (R$)</label><input id="lv" name="lv" inputmode="decimal" value="${esc(String(l.valor).replace('.', ','))}"></div>
+      <div class="campo"><label for="ldt">Data</label><input id="ldt" name="ldt" type="date" value="${esc(l.data)}"></div>
+    </div>
+    <div class="campo"><label for="lc">Categoria</label><select id="lc" name="lc">
+      ${categoriasDe(l.tipo).map((c) => `<option ${c === l.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+      <option value="__nova">+ Nova categoria…</option></select></div>
+    <div class="campo" id="nova-cat" hidden><label for="lcn">Nome da nova categoria</label><input id="lcn" name="lcn"></div>
+    <label class="marcar"><input type="checkbox" name="lembrar" checked><span>Usar esta categoria sempre para “<span id="lembrar-txt">${esc(l.descricao)}</span>”</span></label>
+    <div class="erro" id="erro"></div>
+    <div class="acoes">
+      <button type="button" class="btn perigo esq" data-acao="apagar-lanc" data-id="${esc(l.id)}">Apagar</button>
+      <button type="button" class="btn" data-acao="fechar">Cancelar</button>
+      <button class="btn ouro">Salvar</button>
+    </div></form>`, (d) => {
+    const f = d.querySelector('#f-lanc');
+    f.lc.onchange = () => { d.querySelector('#nova-cat').hidden = f.lc.value !== '__nova'; if (f.lc.value === '__nova') f.lcn.focus(); };
+    f.ld.oninput = () => { d.querySelector('#lembrar-txt').textContent = f.ld.value; };
+    f.onsubmit = (e) => {
+      const erro = (m) => { e.preventDefault(); d.querySelector('#erro').textContent = m; };
+      const descricao = f.ld.value.trim() || (l.tipo === 'saida' ? 'Gasto avulso' : 'Entrada avulsa');
+      const valor = parseValorBR(f.lv.value);
+      if (!valor || valor <= 0) return erro('Valor inválido. Ex.: 30,00');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.ldt.value)) return erro('Data inválida.');
+      const categoria = f.lc.value === '__nova' ? f.lcn.value.trim() : f.lc.value;
+      if (!categoria) return erro('Dê um nome à nova categoria.');
+      Object.assign(l, { descricao, valor, data: f.ldt.value, categoria });
+      if (f.lembrar.checked) estado.regras[normalizarTexto(descricao)] = categoria;
+      mesSel = l.data.slice(0, 7);
+      gravar();
+      aviso('Lançamento salvo');
+    };
+  });
+}
+
 function lancar(texto) {
   const r = parseLancamento(texto, new Date());
   if (!r) { aviso('Não achei o valor. Ex.: "gastei 30,00 padaria"'); return false; }
-  const l = { id: `l-${Date.now().toString(36)}`, ...r };
+  const l = { id: `l-${Date.now().toString(36)}`, ...r, categoria: categorizar(r.descricao, r.tipo, estado.regras) };
   estado.lancamentos.push(l);
   mesSel = l.data.slice(0, 7);
   gravar();
   const [a, m, d] = l.data.split('-');
-  aviso(`${l.tipo === 'saida' ? 'Gasto' : 'Entrada'} ${formatBRL(l.valor)} · ${l.descricao} · ${d}/${m}`, () => {
+  aviso(`${l.tipo === 'saida' ? 'Gasto' : 'Entrada'} ${formatBRL(l.valor)} · ${l.descricao} · ${l.categoria} · ${d}/${m}`, () => {
     estado.lancamentos = estado.lancamentos.filter((x) => x.id !== l.id); gravar();
   });
   return true;
@@ -440,9 +494,11 @@ const acoes = {
   'imp-json': () => $arquivo.click(),
   'exp-csv': () => baixar(`planilha-7pilares-${mesSel}.csv`, '﻿' + exportarCSV(estado, rangeMeses(mesSel, 12)), 'text/csv;charset=utf-8'),
   mic: (el) => ouvir(el),
+  'editar-lanc': (el) => dialogoLancamento(el.dataset.id),
   'apagar-lanc': (el) => {
     const l = estado.lancamentos.find((x) => x.id === el.dataset.id);
     estado.lancamentos = estado.lancamentos.filter((x) => x !== l);
+    if ($dlg.open) $dlg.close();
     gravar();
     aviso(`Apagado: ${l.descricao}`, () => { estado.lancamentos.push(l); gravar(); });
   },

@@ -1,6 +1,6 @@
 // Salvar no aparelho (localStorage) e backup (JSON / CSV).
 import { estadoVazio } from './seed.js';
-import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes } from './logic.js';
+import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js';
 
 export const CHAVE = 'g7p-financas-v1';
 
@@ -40,12 +40,18 @@ export function normalizarEstado(obj) {
       parcelas, valores, pagos, negociar: i.negociar === true,
     };
   });
+  const regras = {};
+  Object.entries(objeto(obj.regras)).forEach(([k, v]) => { if (typeof v === 'string' && v) regras[normalizarTexto(k)] = v; });
   const diaOk = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const lancamentos = (obj.lancamentos || [])
     .filter((l) => l && typeof l.id === 'string' && diaOk(l.data) && ['saida', 'entrada'].includes(l.tipo)
       && numOuNull(l.valor) !== null && l.valor > 0)
-    .map((l) => ({ id: l.id, data: l.data, tipo: l.tipo, valor: l.valor, descricao: typeof l.descricao === 'string' ? l.descricao : '' }));
-  return { versao: 1, itens, lancamentos };
+    .map((l) => {
+      const descricao = typeof l.descricao === 'string' ? l.descricao : '';
+      const categoria = typeof l.categoria === 'string' && l.categoria ? l.categoria : categorizar(descricao, l.tipo, regras);
+      return { id: l.id, data: l.data, tipo: l.tipo, valor: l.valor, descricao, categoria };
+    });
+  return { versao: 1, itens, lancamentos, regras };
 }
 
 export function carregar(storage = globalThis.localStorage, inicial = estadoVazio()) {
