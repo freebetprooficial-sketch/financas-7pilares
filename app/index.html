@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0C">
+  <title>Grupo 7 Pilares — Finanças</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1798320055">
+</head>
+<body>
+  <header class="topo">
+    <img src="icons/icone.svg" alt="" class="topo-icone">
+    <div>
+      <div class="topo-nome">GRUPO 7 PILARES</div>
+      <div class="topo-sub">FINANÇAS E INVESTIMENTOS</div>
+    </div>
+  </header>
+  <main id="app"></main>
+  <nav class="abas" id="abas">
+    <button data-aba="mes"><span class="ic">◉</span>Mês</button>
+    <button data-aba="planilha"><span class="ic">▦</span>Planilha</button>
+    <button data-aba="itens"><span class="ic">☰</span>Itens</button>
+    <button data-aba="mais"><span class="ic">⋯</span>Mais</button>
+  </nav>
+  <dialog id="dialogo"></dialog>
+  <input type="file" id="arquivo" accept="application/json,.json" hidden>
+  <script type="module" src="app.js?v=1798320055"></script>
+</body>
+</html>

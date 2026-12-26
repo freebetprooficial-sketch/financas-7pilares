@@ -2,34 +2,163 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B0B0C">
-  <title>Grupo 7 Pilares — Finanças</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icone.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grupo 7 Pilares — seu assessor financeiro e operacional</title>
+  <meta name="description" content="Converse com seu assessor por texto ou áudio: ele lança gastos, avisa vencimentos, organiza agenda, tarefas e notas fiscais.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1798318259">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css?v=1798320055">
 </head>
 <body>
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
   <header class="topo">
-    <img src="icons/icone.svg" alt="" class="topo-icone">
-    <div>
-      <div class="topo-nome">GRUPO 7 PILARES</div>
-      <div class="topo-sub">FINANÇAS E INVESTIMENTOS</div>
+    <a class="marca" href="./" aria-label="Grupo 7 Pilares, início">
+      <img src="img/icone.svg" alt="" width="36" height="36">
+      <span class="marca-nome">Grupo 7 Pilares</span>
+    </a>
+    <nav class="menu" aria-label="Seções">
+      <a href="#pilares">Pilares</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#planos">Planos</a>
+      <a href="#perguntas">Perguntas</a>
+    </nav>
+    <div class="acesso">
+      <a class="botao fantasma" href="app/">Entrar</a>
+      <a class="botao ouro" href="#planos">Assinar</a>
     </div>
   </header>
-  <main id="app"></main>
-  <nav class="abas" id="abas">
-    <button data-aba="mes"><span class="ic">◉</span>Mês</button>
-    <button data-aba="planilha"><span class="ic">▦</span>Planilha</button>
-    <button data-aba="itens"><span class="ic">☰</span>Itens</button>
-    <button data-aba="mais"><span class="ic">⋯</span>Mais</button>
-  </nav>
-  <dialog id="dialogo"></dialog>
-  <input type="file" id="arquivo" accept="application/json,.json" hidden>
-  <script type="module" src="app.js?v=1798318259"></script>
+
+  <main id="conteudo">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="hero-texto">
+        <h1 id="titulo">Sua vida financeira, sustentada por sete pilares.</h1>
+        <p class="lead">Escreva ou mande um áudio como se falasse com um assessor. Ele lança o gasto, avisa o que vence, organiza a agenda e mostra para onde foi cada real.</p>
+        <div class="hero-acoes">
+          <a class="botao ouro grande" href="app/">Começar 7 dias grátis</a>
+          <a class="botao fantasma grande" href="#pilares">Ver os pilares</a>
+        </div>
+        <p class="nota-pequena">Sem cartão de crédito para testar.</p>
+      </div>
+
+      <div class="templo" id="pilares" aria-label="Os sete pilares">
+        <div class="conversa" aria-live="polite">
+          <div class="conversa-cabeca">
+            <span class="conversa-nome" id="c-nome">Financeiro</span>
+            <span class="selo" id="c-selo">Disponível agora</span>
+          </div>
+          <p class="balao voce" id="c-voce">gastei 30 na padaria camponesa</p>
+          <p class="balao assessor" id="c-assessor">Lancei R$ 30,00 em Alimentação. Neste mês você já gastou R$ 412,00 com alimentação.</p>
+          <p class="conversa-desc" id="c-desc">Contas, cartões, parcelas e gastos do dia a dia, com categorias automáticas.</p>
+        </div>
+        <div class="colunata" role="tablist" aria-label="Escolha um pilar">
+          <!-- preenchido por site.js -->
+        </div>
+        <div class="base" aria-hidden="true"><span></span><span></span></div>
+      </div>
+    </section>
+
+    <section class="secao como" id="como-funciona" aria-labelledby="como-titulo">
+      <h2 id="como-titulo">Como funciona</h2>
+      <ol class="passos">
+        <li>
+          <h3>Crie sua conta</h3>
+          <p>Cadastre suas contas fixas, cartões e financiamentos uma vez. As parcelas passam a contar sozinhas.</p>
+        </li>
+        <li>
+          <h3>Converse no dia a dia</h3>
+          <p>“Gastei 80 na farmácia”, “recebi 500 do cliente”. Por texto ou áudio, do jeito que você fala.</p>
+        </li>
+        <li>
+          <h3>Acompanhe o mês</h3>
+          <p>Veja o que entrou, o que saiu, o que falta pagar e quanto sobra, mês a mês, como numa planilha que se preenche sozinha.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="secao painel" aria-labelledby="painel-titulo">
+      <div class="painel-texto">
+        <h2 id="painel-titulo">Um painel que fala a sua língua</h2>
+        <ul class="lista-ouro">
+          <li>Sobra do mês sempre à vista</li>
+          <li>Vencimentos em ordem, atrasados em destaque</li>
+          <li>Gastos por categoria, sem você classificar nada</li>
+          <li>Parcelas que contam sozinhas: 2/36, 3/36…</li>
+          <li>Exportação para planilha quando precisar</li>
+        </ul>
+        <a class="botao ouro" href="app/">Abrir o painel</a>
+      </div>
+      <figure class="painel-tela">
+        <img src="img/painel-mes.png" alt="Tela do mês no app: sobra do mês, entradas, saídas e contas a pagar" width="390" height="844" loading="lazy">
+      </figure>
+    </section>
+
+    <section class="secao planos" id="planos" aria-labelledby="planos-titulo">
+      <h2 id="planos-titulo">Planos</h2>
+      <p class="secao-lead">Todos os pilares liberados conforme forem lançados, sem custo extra. Teste por 7 dias.</p>
+      <div class="planos-lista">
+        <article class="plano">
+          <h3>Mensal</h3>
+          <p class="preco"><span class="moeda">R$</span>34,90<span class="periodo">/mês</span></p>
+          <p class="plano-desc">Cancele quando quiser.</p>
+          <a class="botao fantasma largo" href="app/">Começar teste grátis</a>
+        </article>
+        <article class="plano destaque">
+          <h3>Anual</h3>
+          <p class="preco"><span class="moeda">R$</span>24,90<span class="periodo">/mês</span></p>
+          <p class="plano-desc">R$ 298,80 por ano. Economia de R$ 120 em relação ao mensal.</p>
+          <a class="botao ouro largo" href="app/">Começar teste grátis</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="secao perguntas" id="perguntas" aria-labelledby="perguntas-titulo">
+      <h2 id="perguntas-titulo">Perguntas frequentes</h2>
+      <details>
+        <summary>Preciso saber de finanças para usar?</summary>
+        <p>Não. Você escreve como fala, “gastei 30 na padaria”, e o app entende o valor, a categoria e a data.</p>
+      </details>
+      <details>
+        <summary>Onde ficam meus dados?</summary>
+        <p>Hoje, no seu próprio aparelho: nada é enviado para servidores. Você pode exportar um backup quando quiser. A sincronização entre celular e computador, com login, chega na próxima versão.</p>
+      </details>
+      <details>
+        <summary>Funciona no celular?</summary>
+        <p>Sim. Abra no navegador e adicione à tela inicial: ele funciona como um app, inclusive sem internet.</p>
+      </details>
+      <details>
+        <summary>Quais pilares já estão disponíveis?</summary>
+        <p>O Financeiro está disponível agora. Investimentos, Agenda, Tarefas, Fiscal, Pesquisa e Operação serão liberados aos poucos, sem custo extra para quem já assina.</p>
+      </details>
+      <details>
+        <summary>Posso dividir com meu sócio ou minha família?</summary>
+        <p>Esse é o pilar Operação, que está em desenvolvimento: contas compartilhadas, com cada pessoa vendo só o que você liberar.</p>
+      </details>
+    </section>
+
+    <section class="chamada" aria-labelledby="chamada-titulo">
+      <h2 id="chamada-titulo">Comece pelo primeiro pilar hoje.</h2>
+      <a class="botao ouro grande" href="app/">Começar 7 dias grátis</a>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape-marca">
+      <img src="img/icone.svg" alt="" width="28" height="28">
+      <span>Grupo 7 Pilares</span>
+    </div>
+    <nav aria-label="Rodapé">
+      <a href="#pilares">Pilares</a>
+      <a href="#planos">Planos</a>
+      <a href="#perguntas">Perguntas</a>
+      <a href="app/">Entrar</a>
+    </nav>
+    <p class="copy">© 2026 Grupo 7 Pilares</p>
+  </footer>
+
+  <script src="site.js?v=1798320055" defer></script>
 </body>
 </html>
