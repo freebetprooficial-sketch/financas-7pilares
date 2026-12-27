@@ -2,8 +2,8 @@
 import {
   ETAPAS, STATUS, URGENCIAS, novaDecisao, novaOpcao, notaOpcao, ranking, etapaAtual,
   impactoNoMes, alertas, promptPesquisa, linkChatGPT, linkGrok, faixa,
-} from './decisoes.js?v=1798372008';
-import { parseValorBR, formatBRL, categorizar } from './logic.js?v=1798372008';
+} from './decisoes.js?v=1798387320';
+import { parseValorBR, formatBRL, categorizar } from './logic.js?v=1798387320';
 
 const linkSeguro = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
 

@@ -3,11 +3,11 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798372008';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js?v=1798372008';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798372008';
-import { criarDecisoes } from './tela-decisoes.js?v=1798372008';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798372008';
+} from './logic.js?v=1798387320';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado } from './storage.js?v=1798387320';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798387320';
+import { criarDecisoes } from './tela-decisoes.js?v=1798387320';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798387320';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -302,7 +302,7 @@ function telaMais() {
     <p class="texto-suave">Seus dados ficam só neste aparelho. Faça backup de vez em quando e guarde o arquivo (ex.: no Google Drive).</p>
     <div class="pilha">
       <button class="btn largo" data-acao="exp-json">Exportar backup (.json)</button>
-      <button class="btn largo" data-acao="imp-json">Importar backup</button>
+      <button class="btn largo" data-acao="imp-json">Importar backup ou adicionar itens (.json)</button>
       <button class="btn largo" data-acao="exp-csv">Exportar planilha (.csv) — 12 meses a partir de ${esc(nomeMes(mesSel))}</button>
       <button class="btn perigo largo" data-acao="restaurar">${planilha ? 'Restaurar dados da planilha original' : 'Apagar todos os dados deste aparelho'}</button>
     </div>`;
@@ -572,7 +572,16 @@ $arquivo.onchange = async () => {
   if (!f) return;
   try {
     const novo = importarJSON(await f.text());
-    if (!confirm(`Substituir todos os dados atuais pelo backup "${f.name}" (${novo.itens.length} itens)?`)) return;
+    const temDados = estado.itens.length || estado.lancamentos.length || estado.decisoes.length;
+    const m = mesclarEstado(estado, novo);
+    if (temDados && m.novos && confirm(`Adicionar ${m.novos} item(ns) novo(s) do arquivo "${f.name}" sem apagar nada do que você já tem?
+
+${m.nomes.slice(0, 10).join(', ')}${m.nomes.length > 10 ? '…' : ''}
+
+(Cancelar = outras opções)`)) {
+      estado = m.estado; gravar(); aviso(`${m.novos} item(ns) adicionado(s)`); return;
+    }
+    if (!confirm(`Substituir TODOS os dados atuais pelo backup "${f.name}" (${novo.itens.length} itens)?`)) return;
     estado = novo; gravar(); aviso('Backup importado');
   } catch (err) {
     alert(err.message);
@@ -673,5 +682,5 @@ relogio(); setInterval(relogio, 30000);
 render();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798372008').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798387320').catch(() => {});
 }

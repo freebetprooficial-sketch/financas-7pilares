@@ -1,7 +1,7 @@
 // Salvar no aparelho (localStorage) e backup (JSON / CSV).
-import { estadoVazio } from './seed.js?v=1798372008';
-import { normalizarDecisoes } from './decisoes.js?v=1798372008';
-import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798372008';
+import { estadoVazio } from './seed.js?v=1798387320';
+import { normalizarDecisoes } from './decisoes.js?v=1798387320';
+import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798387320';
 
 export const CHAVE = 'g7p-financas-v1';
 
@@ -100,4 +100,28 @@ export function exportarCSV(estado, meses) {
   linhas.push(['Total entradas', '', '', '', ...tot.map((t) => num(t.entradas))]);
   linhas.push(['Sobra', '', '', '', ...tot.map((t) => num(t.sobra))]);
   return linhas.map((l) => l.map(cel).join(';')).join('\n') + '\n';
+}
+
+// Junta um backup ao que já existe, sem apagar nada: entra só o que tem id novo.
+export function mesclarEstado(atual, novo) {
+  const faltando = (lista, extra) => {
+    const ids = new Set(lista.map((x) => x.id));
+    return extra.filter((x) => !ids.has(x.id));
+  };
+  const add = {
+    itens: faltando(atual.itens, novo.itens),
+    lancamentos: faltando(atual.lancamentos, novo.lancamentos),
+    decisoes: faltando(atual.decisoes || [], novo.decisoes || []),
+  };
+  return {
+    estado: {
+      ...atual,
+      itens: [...atual.itens, ...add.itens],
+      lancamentos: [...atual.lancamentos, ...add.lancamentos],
+      decisoes: [...(atual.decisoes || []), ...add.decisoes],
+      regras: { ...novo.regras, ...atual.regras },
+    },
+    novos: add.itens.length + add.lancamentos.length + add.decisoes.length,
+    nomes: add.itens.map((i) => i.nome),
+  };
 }
