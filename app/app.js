@@ -3,12 +3,14 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798388400';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388400';
-import * as nuvem from './nuvem.js?v=1798388400';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388400';
-import { criarDecisoes } from './tela-decisoes.js?v=1798388400';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388400';
+} from './logic.js?v=1798388970';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388970';
+import * as nuvem from './nuvem.js?v=1798388970';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388970';
+import { criarDecisoes } from './tela-decisoes.js?v=1798388970';
+import { criarCaixa } from './tela-caixa.js?v=1798388970';
+import { detectarConta, resumoCaixa } from './caixa.js?v=1798388970';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388970';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -294,6 +296,7 @@ function dialogoLancamento(id) {
       <div class="campo"><label for="lv">Valor (R$)</label><input id="lv" name="lv" inputmode="decimal" value="${esc(String(l.valor).replace('.', ','))}"></div>
       <div class="campo"><label for="ldt">Data</label><input id="ldt" name="ldt" type="date" value="${esc(l.data)}"></div>
     </div>
+    ${estado.contas.length ? `<div class="campo"><label for="lconta">${l.tipo === 'saida' ? 'Saiu de qual conta?' : 'Caiu em qual conta?'}</label><select id="lconta" name="lconta">${caixa.opcoesConta(l.conta || '')}</select></div>` : ''}
     <div class="campo"><label for="lc">Categoria</label><select id="lc" name="lc">
       ${categoriasDe(l.tipo).map((c) => `<option ${c === l.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
       <option value="__nova">+ Nova categoria…</option></select></div>
@@ -317,6 +320,7 @@ function dialogoLancamento(id) {
       const categoria = f.lc.value === '__nova' ? f.lcn.value.trim() : f.lc.value;
       if (!categoria) return erro('Dê um nome à nova categoria.');
       Object.assign(l, { descricao, valor, data: f.ldt.value, categoria });
+      if (f.lconta) { if (f.lconta.value) l.conta = f.lconta.value; else delete l.conta; }
       if (f.lembrar.checked) estado.regras[normalizarTexto(descricao)] = categoria;
       mesSel = l.data.slice(0, 7);
       gravar();
@@ -328,12 +332,21 @@ function dialogoLancamento(id) {
 function lancar(texto) {
   const r = parseLancamento(texto, new Date());
   if (!r) { aviso('Não achei o valor. Ex.: "gastei 30,00 padaria"'); return false; }
-  const l = { id: `l-${Date.now().toString(36)}`, ...r, categoria: categorizar(r.descricao, r.tipo, estado.regras) };
+  const conta = detectarConta(texto, estado.contas);
+  if (conta) {
+    // tira o nome da conta (e o "no/na/em" antes dele) da descrição, se sobrar algo
+    const tokens = new Set(normalizarTexto(conta.nome).replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9]+/).filter(Boolean));
+    const palavras = r.descricao.split(/\s+/);
+    const limpa = palavras.filter((w) => !tokens.has(normalizarTexto(w).replace(/[^a-z0-9]/g, ''))).join(' ')
+      .replace(/\s+(no|na|em|do|da|pelo|pela|via)$/i, '').trim();
+    if (limpa) r.descricao = limpa.charAt(0).toUpperCase() + limpa.slice(1);
+  }
+  const l = { id: `l-${Date.now().toString(36)}`, ...r, categoria: categorizar(r.descricao, r.tipo, estado.regras), ...(conta ? { conta: conta.id } : {}) };
   estado.lancamentos.push(l);
   mesSel = l.data.slice(0, 7);
   gravar();
   const [a, m, d] = l.data.split('-');
-  aviso(`${l.tipo === 'saida' ? 'Gasto' : 'Entrada'} ${formatBRL(l.valor)} · ${l.descricao} · ${l.categoria} · ${d}/${m}`, () => {
+  aviso(`${l.tipo === 'saida' ? 'Gasto' : 'Entrada'} ${formatBRL(l.valor)} · ${l.descricao} · ${l.categoria}${conta ? ` · ${conta.nome}` : ''} · ${d}/${m}`, () => {
     estado.lancamentos = estado.lancamentos.filter((x) => x.id !== l.id); gravar();
   });
   return true;
@@ -465,9 +478,10 @@ function telaMais() {
 const MENU = [
   { secao: 'Visão geral', itens: [{ aba: 'painel', nome: 'Dashboard', ic: '◈' }] },
   { secao: 'Financeiro', pilar: true, itens: [
+    { aba: 'caixa', nome: 'Caixa e saldos', ic: '◎', selo: 'NOVO' },
     { aba: 'mes', nome: 'Mês atual', ic: '◉' },
     { aba: 'planilha', nome: 'Planilha por trimestre', ic: '▦' },
-    { aba: 'itens', nome: 'Contas e receitas', ic: '☰' },
+    { aba: 'itens', nome: 'Contas fixas e receitas', ic: '☰' },
   ] },
   { secao: 'Pesquisa', pilar: true, itens: [{ aba: 'decisoes', nome: 'Decisões de compra', ic: '⚖︎', selo: 'IA' }] },
   { secao: 'Em breve', itens: [
@@ -523,7 +537,8 @@ function telaPainel() {
   return `<div class="saudacao"><div><h2 class="saud-h">${saud}.</h2><p class="texto-suave">Resumo de ${esc(nomeMes(mes))}.</p></div>
       <button class="btn ouro" data-acao="dec-nova-painel">⚖︎ Vou comprar algo</button></div>
     ${barraLancar()}
-    <div class="kpis">
+    <div class="kpis kpis-5">
+      ${estado.contas.length ? `<div class="kpi clicavel-kpi" data-aba="caixa"><div class="rot">Saldo em caixa</div><div class="val">${R(resumoCaixa(estado).total)}</div><div class="det">${estado.contas.length} contas ›</div></div>` : `<div class="kpi clicavel-kpi" data-aba="caixa"><div class="rot">Saldo em caixa</div><div class="val texto-suave">—</div><div class="det">Cadastrar contas ›</div></div>`}
       <div class="kpi destaque"><div class="rot">Sobra do mês</div><div class="val ${t.sobra >= 0 ? 'pos' : 'neg'}">${R(t.sobra)}</div></div>
       <div class="kpi"><div class="rot">Entradas</div><div class="val">${R(t.entradas)}</div></div>
       <div class="kpi"><div class="rot">Saídas</div><div class="val">${R(t.saidas)}</div></div>
@@ -588,6 +603,7 @@ function dialogoValor(id, mes = mesSel) {
     <div class="campo"><label for="v">Valor (R$)</label>
       <input id="v" name="v" inputmode="decimal" autocomplete="off" placeholder="Ex.: 133,50" value="${atual === null ? '' : esc(atual.toFixed(2).replace('.', ','))}"></div>
     <label class="marcar"><input type="checkbox" name="pg" ${item.pagos?.[mes] ? 'checked' : ''}><span>${rotPago} (${esc(nomeMes(mes))})</span></label>
+    ${estado.contas.length ? `<div class="campo" id="campo-conta" ${item.pagos?.[mes] ? '' : 'hidden'}><label for="vconta">${item.tipo === 'saida' ? 'Saiu de qual conta?' : 'Caiu em qual conta?'}</label><select id="vconta" name="vconta">${caixa.opcoesConta(item.contas?.[mes] || Object.values(item.contas || {}).at(-1) || '')}</select></div>` : ''}
     <div class="erro" id="erro"></div>
     <div class="acoes">
       ${temPadrao ? `<button type="button" class="btn esq" data-acao="valor-padrao">Voltar a ${R(item.valorPadrao)}</button>` : ''}
@@ -595,13 +611,20 @@ function dialogoValor(id, mes = mesSel) {
       <button class="btn ouro">Salvar</button>
     </div></form>`, (d) => {
     const inp = d.querySelector('#v'); inp.focus(); inp.select();
+    const pgBox = d.querySelector('[name=pg]'); const cc = d.querySelector('#campo-conta');
+    if (cc) pgBox.onchange = () => { cc.hidden = !pgBox.checked; };
     d.querySelector('#f-valor').onsubmit = (e) => {
       const n = parseValorBR(inp.value);
       if (inp.value.trim() === '') { delete item.valores[mes]; }
       else if (n === null) { e.preventDefault(); d.querySelector('#erro').textContent = 'Valor inválido. Ex.: 133,50'; return; }
       else if (n === item.valorPadrao && item.valores[mes] === undefined) { /* igual ao padrão: nada a mudar */ }
       else item.valores[mes] = n;
-      if (d.querySelector('[name=pg]').checked) item.pagos[mes] = true; else delete item.pagos[mes];
+      item.contas = item.contas || {};
+      if (pgBox.checked) {
+        item.pagos[mes] = true;
+        const vc = d.querySelector('#vconta');
+        if (vc) { if (vc.value) item.contas[mes] = vc.value; else delete item.contas[mes]; }
+      } else { delete item.pagos[mes]; delete item.contas[mes]; }
       gravar();
       aviso(`${item.nome}: ${inp.value.trim() ? formatBRL(n) : 'valor removido'} em ${nomeMes(mes)}`);
     };
@@ -753,8 +776,9 @@ const acoes = {
   hoje: () => { mesSel = mesAtual(); render(); },
   pago: (el) => {
     const i = porId(el.dataset.id);
-    if (i.pagos[mesSel]) delete i.pagos[mesSel]; else i.pagos[mesSel] = true;
-    gravar();
+    if (i.pagos[mesSel]) { caixa.desfazerBaixa(i, mesSel); gravar(); return; }
+    if (estado.contas.length) { caixa.dialogoBaixa(i, mesSel); return; }
+    i.pagos[mesSel] = true; gravar();
   },
   valor: (el) => dialogoValor(el.dataset.id, el.dataset.mes || mesSel),
   'valor-padrao': () => { delete porId($dlg.dataset.id).valores[$dlg.dataset.mes || mesSel]; $dlg.close(); gravar(); },
@@ -804,14 +828,14 @@ document.addEventListener('click', (e) => {
   if (el && acoes[el.dataset.acao]) { e.preventDefault(); acoes[el.dataset.acao](el); }
 });
 
-const TITULOS = { conta: 'Minha conta', painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha por trimestre', itens: 'Contas e receitas', mais: 'Configurações' };
+const TITULOS = { conta: 'Minha conta', painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha por trimestre', itens: 'Contas fixas e receitas', caixa: 'Caixa e saldos', mais: 'Configurações' };
 
 function render() {
   // guarda o foco para não perder o campo ao redesenhar (ex.: tabela de notas)
   const a = document.activeElement;
   const foco = a && $app.contains(a) ? (a.id ? `#${CSS.escape(a.id)}` : a.dataset.op ? `[data-op="${CSS.escape(a.dataset.op)}"][data-crit="${CSS.escape(a.dataset.crit)}"]` : null) : null;
   if (!itemMenu(aba) && !TITULOS[aba]) aba = 'painel';
-  const telas = { conta: telaConta, painel: telaPainel, mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais, decisoes: decisoes.tela };
+  const telas = { caixa: caixa.tela, conta: telaConta, painel: telaPainel, mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais, decisoes: decisoes.tela };
   $app.innerHTML = aba.startsWith('breve-') ? telaBreve() : telas[aba]();
   document.getElementById('cab-h1').textContent = aba === 'decisoes' ? decisoes.titulo() : TITULOS[aba] || itemMenu(aba)?.nome || '';
   document.getElementById('cab-pilar').textContent = aba === 'mais' || aba === 'conta' ? 'Conta' : pilarDe(aba)?.pilar ? `Pilar ${pilarDe(aba).secao}` : (pilarDe(aba)?.secao || '');
@@ -832,7 +856,8 @@ const decisoes = criarDecisoes({
   pesquisarIA: nuvem.pesquisarIA,
   irConta: () => { aba = 'conta'; modoConta = 'criar'; render(); window.scrollTo(0, 0); },
 });
-Object.assign(acoes, decisoes.acoes, {
+const caixa = criarCaixa({ est: () => estado, gravar, esc, R, abrir, aviso, $dlg, hoje: hojeISO });
+Object.assign(acoes, decisoes.acoes, caixa.acoes, {
   'modo-conta': (el) => { modoConta = el.value; render(); },
   'sync-agora': () => (localStorage.getItem(PENDENTE) ? enviarAgora() : sincronizar()).then(() => render()),
   sair: () => {
@@ -845,7 +870,11 @@ Object.assign(acoes, decisoes.acoes, {
   'menu-fechar': () => document.body.classList.remove('menu-aberto'),
   'dec-nova-painel': () => { aba = 'decisoes'; decisoes.fecharDetalhe(); render(); decisoes.acoes['dec-nova'](); },
   'dec-ir': (el) => { aba = 'decisoes'; decisoes.abrirDecisao(el.dataset.id); render(); window.scrollTo(0, 0); },
-  'pago-atual': (el) => { const i = porId(el.dataset.id); i.pagos[mesAtual()] = true; gravar(); aviso(`${i.nome} marcado como pago`, () => { delete i.pagos[mesAtual()]; gravar(); }); },
+  'pago-atual': (el) => {
+    const i = porId(el.dataset.id);
+    if (estado.contas.length) { caixa.dialogoBaixa(i, mesAtual()); return; }
+    i.pagos[mesAtual()] = true; gravar(); aviso(`${i.nome} marcado como pago`, () => { delete i.pagos[mesAtual()]; gravar(); });
+  },
 });
 document.addEventListener('change', (e) => { if (aba === 'decisoes') decisoes.aoMudar(e); });
 relogio(); setInterval(relogio, 30000);
@@ -855,5 +884,5 @@ render();
 sincronizar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798388400').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798388970').catch(() => {});
 }

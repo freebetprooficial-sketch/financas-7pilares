@@ -1,7 +1,8 @@
 // Salvar no aparelho (localStorage) e backup (JSON / CSV).
-import { estadoVazio } from './seed.js?v=1798388400';
-import { normalizarDecisoes } from './decisoes.js?v=1798388400';
-import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798388400';
+import { estadoVazio } from './seed.js?v=1798388970';
+import { normalizarDecisoes } from './decisoes.js?v=1798388970';
+import { normalizarCaixa } from './caixa.js?v=1798388970';
+import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798388970';
 
 export const CHAVE = 'g7p-financas-v1';
 
@@ -21,8 +22,15 @@ const objeto = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {})
 const numOuNull = (n) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
 const mesOuNull = (m) => (typeof m === 'string' && /^\d{4}-\d{2}$/.test(m) ? m : null);
 
+const contasItem = (o, ids) => {
+  const r = {};
+  Object.entries(objeto(o)).forEach(([m, c]) => { if (mesOuNull(m) && ids.has(c)) r[m] = c; });
+  return r;
+};
+
 // Garante que cada item tem todos os campos com os tipos certos (backups antigos ou editados à mão).
 export function normalizarEstado(obj) {
+  const caixa = normalizarCaixa(obj);
   const itens = obj.itens.map((i) => {
     const dia = Number(i.dia);
     const p = i.parcelas;
@@ -38,7 +46,7 @@ export function normalizarEstado(obj) {
       dia: Number.isInteger(dia) && dia >= 1 && dia <= 31 && i.dia !== null && i.dia !== '' ? dia : null,
       nota: typeof i.nota === 'string' ? i.nota : '',
       valorPadrao: numOuNull(i.valorPadrao), inicio: mesOuNull(i.inicio), fim: mesOuNull(i.fim),
-      parcelas, valores, pagos, negociar: i.negociar === true,
+      parcelas, valores, pagos, negociar: i.negociar === true, contas: contasItem(i.contas, caixa.ids),
     };
   });
   const regras = {};
@@ -50,9 +58,9 @@ export function normalizarEstado(obj) {
     .map((l) => {
       const descricao = typeof l.descricao === 'string' ? l.descricao : '';
       const categoria = typeof l.categoria === 'string' && l.categoria ? l.categoria : categorizar(descricao, l.tipo, regras);
-      return { id: l.id, data: l.data, tipo: l.tipo, valor: l.valor, descricao, categoria };
+      return { id: l.id, data: l.data, tipo: l.tipo, valor: l.valor, descricao, categoria, ...(caixa.ids.has(l.conta) ? { conta: l.conta } : {}) };
     });
-  return { versao: 1, itens, lancamentos, regras, decisoes: normalizarDecisoes(obj.decisoes) };
+  return { versao: 1, itens, lancamentos, regras, decisoes: normalizarDecisoes(obj.decisoes), contas: caixa.contas, movimentos: caixa.movimentos };
 }
 
 export function carregar(storage = globalThis.localStorage, inicial = estadoVazio()) {
@@ -112,6 +120,8 @@ export function mesclarEstado(atual, novo) {
     itens: faltando(atual.itens, novo.itens),
     lancamentos: faltando(atual.lancamentos, novo.lancamentos),
     decisoes: faltando(atual.decisoes || [], novo.decisoes || []),
+    contas: faltando(atual.contas || [], novo.contas || []),
+    movimentos: faltando(atual.movimentos || [], novo.movimentos || []),
   };
   return {
     estado: {
@@ -119,9 +129,11 @@ export function mesclarEstado(atual, novo) {
       itens: [...atual.itens, ...add.itens],
       lancamentos: [...atual.lancamentos, ...add.lancamentos],
       decisoes: [...(atual.decisoes || []), ...add.decisoes],
+      contas: [...(atual.contas || []), ...add.contas],
+      movimentos: [...(atual.movimentos || []), ...add.movimentos],
       regras: { ...novo.regras, ...atual.regras },
     },
-    novos: add.itens.length + add.lancamentos.length + add.decisoes.length,
-    nomes: add.itens.map((i) => i.nome),
+    novos: add.itens.length + add.lancamentos.length + add.decisoes.length + add.contas.length + add.movimentos.length,
+    nomes: [...add.itens.map((i) => i.nome), ...add.contas.map((c) => `conta ${c.nome}`)],
   };
 }

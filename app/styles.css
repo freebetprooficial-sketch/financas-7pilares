@@ -424,3 +424,40 @@ td.mes-atual { background: rgba(212,175,90,.04); }
 .tri table { min-width: 560px; }
 .tri th:not(:first-child), .tri td:not(:first-child) { width: 20%; }
 .tri table { width: 100%; }
+
+/* caixa e saldos */
+@media (min-width: 1100px) { .kpis.kpis-5 { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 760px) and (max-width: 1099px) { .kpis.kpis-5 { grid-template-columns: repeat(3, 1fr); } }
+.clicavel-kpi { cursor: pointer; transition: border-color .15s; }
+.clicavel-kpi:hover { border-color: var(--ouro-escuro); }
+.cx-acoes { margin: -4px 0 16px; }
+.cx-acoes .btn { flex: 0 1 auto; min-width: 0; }
+.pr-barra { height: 10px; border-radius: 99px; background: var(--sup2); overflow: hidden; margin: 2px 0 8px; }
+.pr-barra span { display: block; height: 100%; background: var(--degrade); border-radius: 99px; }
+.pr-legenda { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--suave); margin-bottom: 12px; }
+.pr-legenda b { font-variant-numeric: tabular-nums; color: var(--texto); }
+.pr-legenda b.pos { color: var(--verde); }
+.linha.pago-ok .nome { color: var(--suave); }
+.peq-btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
+.cx-grupo { display: flex; justify-content: space-between; align-items: baseline; }
+.cx-grupo b { color: var(--texto); font-variant-numeric: tabular-nums; letter-spacing: 0; font-size: 12.5px; }
+.extrato-lista { max-height: 50vh; overflow-y: auto; margin: 10px 0; }
+.saldos-lista { max-height: 58vh; overflow-y: auto; margin: 6px -4px 8px; padding: 0 4px; }
+.saldos-lista h3 { margin-top: 14px; }
+.saldo-linha { display: grid; grid-template-columns: 1fr 140px; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--linha); }
+.saldo-linha label { font-size: 14px; }
+.saldo-linha input { background: var(--fundo); border: 1px solid var(--linha); border-radius: 9px; padding: 9px 10px; text-align: right; font-variant-numeric: tabular-nums; width: 100%; }
+.saldo-linha input:focus { outline: 2px solid var(--ouro-escuro); }
+optgroup { color: var(--ouro); background: var(--sup); } option { color: var(--texto); }
+@media (max-width: 759px) {
+  .kpi .val { font-size: 17px; white-space: nowrap; letter-spacing: -.2px; }
+  .kpis .kpi.destaque { grid-column: 1 / -1; }
+  .kpis .kpi.destaque .val { font-size: 26px; }
+  .kpis.kpis-5 .kpi.destaque { order: -1; }
+  .cx-acoes { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+  .cx-acoes .btn { padding: 0 8px; font-size: 13.5px; }
+  .painel-bloco { padding: 14px 12px; }
+  .painel-bloco .linha { padding: 10px 10px; gap: 10px; }
+  .bloco-cab h2 { font-size: 14px; }
+}
+@media (max-width: 759px) { .kpis .kpi:nth-child(4):last-child { grid-column: 1 / -1; } .cx-acoes .btn { white-space: nowrap; } }
