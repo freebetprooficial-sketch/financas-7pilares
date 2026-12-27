@@ -2,14 +2,15 @@
 import {
   ETAPAS, STATUS, URGENCIAS, novaDecisao, novaOpcao, notaOpcao, ranking, etapaAtual,
   impactoNoMes, alertas, promptPesquisa, linkChatGPT, linkGrok, faixa,
-} from './decisoes.js?v=1798387320';
-import { parseValorBR, formatBRL, categorizar } from './logic.js?v=1798387320';
+} from './decisoes.js?v=1798388157';
+import { parseValorBR, formatBRL, categorizar } from './logic.js?v=1798388157';
 
 const linkSeguro = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
 
 export function criarDecisoes(ctx) {
   const { est, gravar, esc, R, abrir, aviso, sobraAtual, categoriasGasto, hoje } = ctx;
   let selId = null;
+  let pesquisando = null; // id da decisão com pesquisa automática em andamento
 
   const lista = () => est().decisoes;
   const porId = (id) => lista().find((d) => d.id === id);
@@ -69,11 +70,15 @@ export function criarDecisoes(ctx) {
         <button class="btn" data-acao="dec-opcao">+ Opção</button></div>
       <div class="ia-barra">
         <span class="ia-rot">Pesquisar com IA</span>
+        ${pesquisando === d.id
+          ? '<div class="ia-carregando"><span class="giro"></span>A IA está pesquisando lojas e preços… (leva uns 30 segundos)</div>'
+          : `<button class="btn ouro ia-auto" data-acao="dec-ia-auto">✦ Pesquisa automática</button>`}
+        <span class="ia-ou">ou abrir em:</span>
         <a class="btn ia" href="${esc(linkChatGPT(promptPesquisa(d, sobraAtual(), hoje())))}" target="_blank" rel="noopener">ChatGPT ↗</a>
         <a class="btn ia" href="${esc(linkGrok(promptPesquisa(d, sobraAtual(), hoje())))}" target="_blank" rel="noopener">Grok ↗</a>
         <button class="btn" data-acao="dec-copiar">Copiar pedido</button>
       </div>
-      <p class="texto-suave peq">A IA recebe o que você quer, o orçamento, a sobra do mês e os critérios, e devolve opções com preço, fonte, custo total e veredito. Cadastre abaixo as opções que ela trouxer.</p>
+      <p class="texto-suave peq">${ctx.logado() ? 'A pesquisa automática' : 'Com uma conta, a pesquisa automática'} busca opções reais, preenche as opções e as notas sozinha. A IA recebe o que você quer, o orçamento, a sobra do mês e os critérios, e devolve opções com preço, fonte, custo total e veredito. Cadastre abaixo as opções que ela trouxer.</p>
       <div class="lista">${d.opcoes.length ? d.opcoes.map((o) => `<div class="linha clicavel ${o.eliminada ? 'eliminada' : ''}" data-acao="dec-opcao" data-id="${esc(o.id)}">
           <div class="info"><div class="nome">${esc(o.nome)}${o.eliminada ? '<span class="chip neg-chip">eliminada</span>' : ''}</div>
             <div class="nota">${esc(o.obs || (linkSeguro(o.link) ? new URL(linkSeguro(o.link)).hostname : 'sem observação'))}</div></div>
@@ -262,7 +267,55 @@ export function criarDecisoes(ctx) {
     });
   }
 
+  function aplicarAnalise(d, a) {
+    const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+    let novas = 0;
+    for (const o of a.opcoes) {
+      const nome = o.loja ? `${o.nome} — ${o.loja}` : o.nome;
+      const existente = d.opcoes.find((x) => norm(x.nome) === norm(nome) || norm(x.nome) === norm(o.nome));
+      if (existente) {
+        if (existente.preco === null) existente.preco = o.preco;
+        if (!existente.link) existente.link = o.link;
+        if (!existente.obs) existente.obs = o.obs;
+        Object.entries(o.notas).forEach(([k, v]) => { if (existente.notas[k] === undefined) existente.notas[k] = v; });
+        if (o.eliminada) existente.eliminada = true;
+      } else {
+        d.opcoes.push({ ...novaOpcao({ nome, preco: o.preco, link: o.link, obs: o.obs }), notas: { ...o.notas }, eliminada: o.eliminada });
+        novas++;
+      }
+    }
+    const acao = { comprar: 'COMPRAR', negociar: 'NEGOCIAR', esperar: 'ESPERAR', nao_comprar: 'NÃO COMPRAR' }[a.veredito.acao];
+    const [aa, mm, dd] = hoje().split('-');
+    d.analiseIA = [
+      `Pesquisa automática — ${dd}/${mm}/${aa}`,
+      a.resumo && `\n${a.resumo}`,
+      `\nVEREDITO DA IA: ${acao}${a.veredito.motivo ? ` — ${a.veredito.motivo}` : ''}`,
+      a.alternativas && `\nAlternativas: ${a.alternativas}`,
+      a.riscos && `\nRiscos: ${a.riscos}`,
+      a.fontes.length && `\nFontes:\n${a.fontes.join('\n')}`,
+      d.analiseIA && `\n— Anotações anteriores —\n${d.analiseIA}`,
+    ].filter(Boolean).join('\n');
+    return novas;
+  }
+
   const acoes = {
+    'dec-ia-auto': async () => {
+      if (!ctx.logado()) {
+        if (confirm('A pesquisa automática precisa de uma conta (7 dias grátis). Criar agora?')) ctx.irConta();
+        return;
+      }
+      const d = sel(); if (!d || pesquisando) return;
+      pesquisando = d.id; ctx.render();
+      try {
+        const r = await ctx.pesquisarIA(promptPesquisa(d, sobraAtual(), hoje()), d.criterios);
+        const alvo = porId(d.id);
+        if (alvo) { const n = aplicarAnalise(alvo, r.analise); pesquisando = null; gravar(); aviso(`Pesquisa pronta: ${n} opç${n === 1 ? 'ão nova' : 'ões novas'}. Restam ${r.restantesHoje} hoje.`); }
+      } catch (e) {
+        aviso(e.message || 'A pesquisa falhou. Tente de novo.');
+      } finally {
+        if (pesquisando) { pesquisando = null; ctx.render(); }
+      }
+    },
     'dec-nova': () => dialogoDecisao(null),
     'dec-abrir': (el) => { selId = el.dataset.id; ctx.render(); window.scrollTo(0, 0); },
     'dec-voltar': () => { selId = null; ctx.render(); },

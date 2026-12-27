@@ -375,3 +375,24 @@ span.valor { padding: 6px 4px; }
 .dec-colunas > div { min-width: 0; }
 @media (min-width: 1080px) { .dec-colunas { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
 .grade-painel > * { min-width: 0; }
+
+/* conta e sincronização */
+button.plano { width: 100%; background: none; border: 0; text-align: left; cursor: pointer; border-radius: 8px; line-height: 1.35; align-items: flex-start; }
+button.plano:hover { background: var(--borda-lat); }
+button.plano b { color: var(--texto); font-weight: 600; }
+.plano .plano-ponto { margin-top: 4px; flex: none; }
+.sync-local .plano-ponto { background: #77726a; box-shadow: none; }
+.sync-sincronizando .plano-ponto, .sync-pendente .plano-ponto { background: #e2c46d; box-shadow: 0 0 8px #e2c46d; animation: pulsar 1s infinite; }
+.sync-offline .plano-ponto, .sync-erro .plano-ponto { background: var(--vermelho); box-shadow: 0 0 8px var(--vermelho); }
+.conta-card { max-width: 480px; margin: 10px auto; }
+.conta-card h2 { margin: 6px 0 4px; justify-content: flex-start; }
+.conta-seg { margin-bottom: 14px; }
+.conta-topo { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--degrade); color: #1a1406; display: grid; place-items: center; font-family: Cinzel, serif; font-weight: 700; font-size: 22px; }
+.conta-nome { font-weight: 700; font-size: 17px; }
+.ia-auto { flex-basis: 100%; min-height: 48px !important; color: #1a1406 !important; }
+.ia-ou { font-size: 11.5px; color: var(--suave); }
+.ia-carregando { flex-basis: 100%; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--fundo); border: 1px dashed var(--ouro-escuro); font-size: 13.5px; color: var(--ouro-claro); }
+.giro { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(212,175,90,.3); border-top-color: var(--ouro); animation: girar .8s linear infinite; flex: none; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (min-width: 560px) { .ia-auto { flex-basis: auto; } }

@@ -3,11 +3,12 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798387320';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado } from './storage.js?v=1798387320';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798387320';
-import { criarDecisoes } from './tela-decisoes.js?v=1798387320';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798387320';
+} from './logic.js?v=1798388157';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388157';
+import * as nuvem from './nuvem.js?v=1798388157';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388157';
+import { criarDecisoes } from './tela-decisoes.js?v=1798388157';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388157';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -32,7 +33,131 @@ const gruposDe = (tipo) => {
 };
 const parcTxt = (p) => (p ? `${p.numero}/${p.total}` : '');
 
-function gravar() { salvar(estado); render(); }
+function gravar() { salvar(estado); render(); agendarEnvio(); }
+
+/* ---------- Nuvem (conta + sincronização) ---------- */
+let sync = nuvem.logado() ? 'pendente' : 'local'; // local | sincronizando | ok | pendente | offline | erro
+let timerEnvio = null;
+const PENDENTE = 'g7p-pendente';
+const doServidor = (srv) => (validarEstado(srv).ok ? normalizarEstado(srv) : null);
+
+function statusSync() {
+  const el = document.getElementById('sync');
+  if (!el) return;
+  const u = nuvem.usuario();
+  const txt = { local: 'Dados salvos só neste aparelho', sincronizando: 'Sincronizando…', ok: 'Sincronizado na nuvem', pendente: 'Alterações a enviar', offline: 'Sem internet — envio depois', erro: 'Falha ao sincronizar' }[sync];
+  el.className = `plano sync-${sync}`;
+  el.innerHTML = `<span class="plano-ponto"></span><span>${esc(txt)}${u ? `<br><b>${esc(u.nome)}</b>` : ''}</span>`;
+  el.dataset.aba = 'conta';
+}
+
+function agendarEnvio() {
+  if (!nuvem.logado()) return;
+  localStorage.setItem(PENDENTE, '1');
+  sync = 'pendente'; statusSync();
+  clearTimeout(timerEnvio);
+  timerEnvio = setTimeout(enviarAgora, 1200);
+}
+
+async function enviarAgora() {
+  if (!nuvem.logado()) return;
+  sync = 'sincronizando'; statusSync();
+  try {
+    const final = await nuvem.enviar(estado, (srv) => {
+      const s2 = doServidor(srv);
+      return s2 ? mesclarEstado(s2, estado).estado : estado;
+    });
+    if (final !== estado) { estado = final; salvar(estado); render(); aviso('Atualizado com o que veio de outro aparelho'); }
+    localStorage.removeItem(PENDENTE);
+    sync = 'ok';
+  } catch (e) {
+    sync = e.offline ? 'offline' : nuvem.logado() ? 'erro' : 'local';
+    if (!nuvem.logado()) aviso('Sua sessão expirou. Entre de novo para sincronizar.');
+  }
+  statusSync();
+}
+
+// Ao abrir o app (ou voltar para ele): pega a versão da nuvem.
+async function sincronizar() {
+  if (!nuvem.logado()) { sync = 'local'; statusSync(); return; }
+  if (localStorage.getItem(PENDENTE)) return enviarAgora();
+  sync = 'sincronizando'; statusSync();
+  try {
+    const srv = await nuvem.baixar();
+    const s2 = srv && doServidor(srv);
+    if (!s2) { await enviarAgora(); return; }
+    estado = s2; salvar(estado); render();
+    sync = 'ok';
+  } catch (e) { sync = e.offline ? 'offline' : 'erro'; }
+  statusSync();
+}
+
+// Primeiro login neste aparelho: junta o que está aqui com o que já está na conta.
+async function aposEntrar() {
+  sync = 'sincronizando'; statusSync();
+  try {
+    const srv = await nuvem.baixar();
+    const s2 = srv && doServidor(srv);
+    if (s2) {
+      const m = mesclarEstado(s2, estado);
+      estado = m.estado;
+      salvar(estado);
+      if (m.novos) { localStorage.setItem(PENDENTE, '1'); await enviarAgora(); }
+      else sync = 'ok';
+    } else await enviarAgora();
+  } catch (e) { sync = e.offline ? 'offline' : 'erro'; }
+  aba = 'painel'; render(); statusSync();
+}
+
+let modoConta = 'entrar';
+function telaConta() {
+  const u = nuvem.usuario();
+  if (u) {
+    const ate = u.testeAte ? new Date(u.testeAte).toLocaleDateString('pt-BR') : '';
+    return `<div class="conta-card painel-bloco">
+      <div class="conta-topo"><div class="avatar">${esc((u.nome || '?').trim()[0].toUpperCase())}</div>
+        <div><div class="conta-nome">${esc(u.nome)}</div><div class="texto-suave">${esc(u.email)}</div></div></div>
+      <dl class="fatos">
+        <div><dt>Plano</dt><dd>${u.plano === 'teste' ? `Teste grátis${ate ? ` até ${esc(ate)}` : ''}` : esc(u.plano)}</dd></div>
+        <div><dt>Nuvem</dt><dd id="sync-conta">${{ ok: 'Sincronizado ✓', sincronizando: 'Sincronizando…', pendente: 'Alterações a enviar', offline: 'Sem internet', erro: 'Falha — tente de novo', local: '—' }[sync]}</dd></div>
+      </dl>
+      <p class="texto-suave peq">Seus dados ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.</p>
+      <div class="pilha-h"><button class="btn ouro" data-acao="sync-agora">Sincronizar agora</button><button class="btn" data-acao="sair">Sair da conta</button></div>
+    </div>`;
+  }
+  const criar = modoConta === 'criar';
+  return `<div class="conta-card painel-bloco">
+    <div class="segmento conta-seg"><label><input type="radio" name="mc" value="entrar" ${criar ? '' : 'checked'} data-acao="modo-conta">Entrar</label>
+      <label><input type="radio" name="mc" value="criar" ${criar ? 'checked' : ''} data-acao="modo-conta">Criar conta</label></div>
+    <h2>${criar ? 'Crie sua conta — 7 dias grátis' : 'Entre na sua conta'}</h2>
+    <p class="texto-suave">${criar ? 'Seus dados na nuvem, em todos os aparelhos, e a IA pesquisando suas compras.' : 'Use o e-mail e a senha que você cadastrou.'}</p>
+    <form id="f-conta" autocomplete="on">
+      ${criar ? '<div class="campo"><label for="cn">Nome</label><input id="cn" name="cn" autocomplete="name" required></div>' : ''}
+      <div class="campo"><label for="ce2">E-mail</label><input id="ce2" name="ce2" type="email" autocomplete="email" required></div>
+      <div class="campo"><label for="cs">Senha${criar ? ' (mínimo 8 caracteres)' : ''}</label><input id="cs" name="cs" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" minlength="${criar ? 8 : 1}" required></div>
+      <div class="erro" id="erro-conta"></div>
+      <button class="btn ouro largo" id="btn-conta">${criar ? 'Criar conta e começar' : 'Entrar'}</button>
+    </form>
+    <p class="texto-suave peq" style="margin-top:14px">Os dados que você já tem neste aparelho vão junto para a conta.</p>
+  </div>`;
+}
+
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'f-conta') return;
+  e.preventDefault();
+  const f = e.target; const btn = f.querySelector('#btn-conta'); const er = f.querySelector('#erro-conta');
+  er.textContent = ''; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    if (modoConta === 'criar') await nuvem.cadastrar(f.cn.value.trim(), f.ce2.value.trim(), f.cs.value);
+    else await nuvem.entrar(f.ce2.value.trim(), f.cs.value);
+    aviso(`Bem-vindo, ${nuvem.usuario().nome.split(' ')[0]}!`);
+    await aposEntrar();
+  } catch (err) {
+    er.textContent = err.message; btn.disabled = false; btn.textContent = modoConta === 'criar' ? 'Criar conta e começar' : 'Entrar';
+  }
+});
+window.addEventListener('online', () => { if (nuvem.logado()) (localStorage.getItem(PENDENTE) ? enviarAgora() : sincronizar()); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && nuvem.logado()) sincronizar(); });
 
 function aviso(txt, desfazer) {
   document.querySelectorAll('.aviso').forEach((x) => x.remove());
@@ -645,19 +770,20 @@ document.addEventListener('click', (e) => {
   if (el && acoes[el.dataset.acao]) { e.preventDefault(); acoes[el.dataset.acao](el); }
 });
 
-const TITULOS = { painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha 12 meses', itens: 'Contas e receitas', mais: 'Configurações' };
+const TITULOS = { conta: 'Minha conta', painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha 12 meses', itens: 'Contas e receitas', mais: 'Configurações' };
 
 function render() {
   // guarda o foco para não perder o campo ao redesenhar (ex.: tabela de notas)
   const a = document.activeElement;
   const foco = a && $app.contains(a) ? (a.id ? `#${CSS.escape(a.id)}` : a.dataset.op ? `[data-op="${CSS.escape(a.dataset.op)}"][data-crit="${CSS.escape(a.dataset.crit)}"]` : null) : null;
   if (!itemMenu(aba) && !TITULOS[aba]) aba = 'painel';
-  const telas = { painel: telaPainel, mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais, decisoes: decisoes.tela };
+  const telas = { conta: telaConta, painel: telaPainel, mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais, decisoes: decisoes.tela };
   $app.innerHTML = aba.startsWith('breve-') ? telaBreve() : telas[aba]();
   document.getElementById('cab-h1').textContent = aba === 'decisoes' ? decisoes.titulo() : TITULOS[aba] || itemMenu(aba)?.nome || '';
-  document.getElementById('cab-pilar').textContent = aba === 'mais' ? 'Conta' : pilarDe(aba)?.pilar ? `Pilar ${pilarDe(aba).secao}` : (pilarDe(aba)?.secao || '');
+  document.getElementById('cab-pilar').textContent = aba === 'mais' || aba === 'conta' ? 'Conta' : pilarDe(aba)?.pilar ? `Pilar ${pilarDe(aba).secao}` : (pilarDe(aba)?.secao || '');
   document.title = `${document.getElementById('cab-h1').textContent} — Grupo 7 Pilares`;
   renderMenu();
+  statusSync();
   document.querySelectorAll('#abas button[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
   if (foco) $app.querySelector(foco)?.focus();
 }
@@ -668,8 +794,19 @@ const decisoes = criarDecisoes({
   sobraAtual: () => totaisDoMes(estado.itens, mesAtual(), estado.lancamentos).sobra,
   categoriasGasto: () => categoriasDe('saida'),
   hoje: hojeISO,
+  logado: nuvem.logado,
+  pesquisarIA: nuvem.pesquisarIA,
+  irConta: () => { aba = 'conta'; modoConta = 'criar'; render(); window.scrollTo(0, 0); },
 });
 Object.assign(acoes, decisoes.acoes, {
+  'modo-conta': (el) => { modoConta = el.value; render(); },
+  'sync-agora': () => (localStorage.getItem(PENDENTE) ? enviarAgora() : sincronizar()).then(() => render()),
+  sair: () => {
+    const apagar = confirm('Sair da conta.\n\nOK = também apagar os dados deste aparelho (recomendado em aparelho de outra pessoa).\nCancelar = sair e manter os dados aqui.');
+    nuvem.sair(); localStorage.removeItem(PENDENTE);
+    if (apagar) { estado = estadoVazio(); salvar(estado); }
+    sync = 'local'; aba = 'painel'; render(); aviso('Você saiu da conta');
+  },
   'menu-abrir': () => document.body.classList.add('menu-aberto'),
   'menu-fechar': () => document.body.classList.remove('menu-aberto'),
   'dec-nova-painel': () => { aba = 'decisoes'; decisoes.fecharDetalhe(); render(); decisoes.acoes['dec-nova'](); },
@@ -679,8 +816,10 @@ Object.assign(acoes, decisoes.acoes, {
 document.addEventListener('change', (e) => { if (aba === 'decisoes') decisoes.aoMudar(e); });
 relogio(); setInterval(relogio, 30000);
 
+if (/^#(entrar|criar)$/.test(location.hash)) { aba = nuvem.logado() ? 'conta' : 'conta'; modoConta = location.hash === '#criar' ? 'criar' : 'entrar'; history.replaceState(null, '', location.pathname); }
 render();
+sincronizar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798387320').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798388157').catch(() => {});
 }
