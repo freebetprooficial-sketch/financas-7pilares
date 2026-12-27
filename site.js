@@ -1,6 +1,6 @@
 // Os sete pilares: do menor ao maior, como no logo. O Financeiro (disponível) é o mais alto.
 const PILARES = [
-  { nome: 'Pesquisa', voce: 'quanto está a passagem BH–São Paulo em janeiro?', assessor: 'Achei ida e volta a partir de R$ 289 em três companhias. Quer que eu mande os links?', desc: 'Preços, passagens e comparações com as fontes para você conferir.' },
+  { nome: 'Pesquisa', disponivel: true, voce: 'vou comprar uma impressora pro escritório', assessor: 'Antes de comprar: comparei 3 opções. A melhor nota foi 75/100 e cabe na sobra do mês. Quer ver a análise?', desc: 'Toda compra passa por decisão, pesquisa e análise. A IA compara preços, custo total e o impacto no seu mês antes de você gastar.' },
   { nome: 'Agenda', voce: 'marca reunião com o contador sexta às 10h', assessor: 'Marcado para sexta, 10h. Te lembro às 9h.', desc: 'Compromissos e lembretes, junto com a sua agenda do Google.' },
   { nome: 'Tarefas', voce: 'lembra de renovar o seguro do carro até dia 15', assessor: 'Tarefa criada para o dia 15. Te aviso dois dias antes.', desc: 'Listas, prazos e projetos sem esquecer nada.' },
   { nome: 'Operação', voce: 'adiciona meu sócio na conta da empresa', assessor: 'Convite enviado. Ele vai ver só Financeiro e Fiscal.', desc: 'Contas compartilhadas com sócios e família, cada um com o acesso que você liberar.' },

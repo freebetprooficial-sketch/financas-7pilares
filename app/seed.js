@@ -2,4 +2,4 @@
 export const GRUPOS_SAIDA = ['Cartões', 'Financiamentos', 'Contas fixas', 'Parcelamentos'];
 export const GRUPOS_ENTRADA = ['Negócios', 'Rev Share', 'Afiliados', 'Outros'];
 
-export const estadoVazio = () => ({ versao: 1, itens: [], lancamentos: [], regras: {} });
+export const estadoVazio = () => ({ versao: 1, itens: [], lancamentos: [], regras: {}, decisoes: [] });

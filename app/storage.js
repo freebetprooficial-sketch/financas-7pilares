@@ -1,6 +1,7 @@
 // Salvar no aparelho (localStorage) e backup (JSON / CSV).
-import { estadoVazio } from './seed.js?v=1798327025';
-import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798327025';
+import { estadoVazio } from './seed.js?v=1798372008';
+import { normalizarDecisoes } from './decisoes.js?v=1798372008';
+import { valorDoMes, totaisDoMes, nomeMes, lancamentosDoMes, categorizar, normalizarTexto } from './logic.js?v=1798372008';
 
 export const CHAVE = 'g7p-financas-v1';
 
@@ -51,7 +52,7 @@ export function normalizarEstado(obj) {
       const categoria = typeof l.categoria === 'string' && l.categoria ? l.categoria : categorizar(descricao, l.tipo, regras);
       return { id: l.id, data: l.data, tipo: l.tipo, valor: l.valor, descricao, categoria };
     });
-  return { versao: 1, itens, lancamentos, regras };
+  return { versao: 1, itens, lancamentos, regras, decisoes: normalizarDecisoes(obj.decisoes) };
 }
 
 export function carregar(storage = globalThis.localStorage, inicial = estadoVazio()) {

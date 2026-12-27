@@ -1,6 +1,6 @@
 // Cache do app para abrir sem internet. Ao mudar arquivos, troque a versão.
-const VERSAO = 'g7p-v4';
-const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'seed.js', 'storage.js',
+const VERSAO = 'g7p-v5';
+const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'logic.js', 'seed.js', 'storage.js', 'decisoes.js', 'tela-decisoes.js',
   'manifest.webmanifest', 'icons/icone.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

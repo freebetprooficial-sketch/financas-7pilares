@@ -3,9 +3,11 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798327025';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js?v=1798327025';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798327025';
+} from './logic.js?v=1798372008';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV } from './storage.js?v=1798372008';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798372008';
+import { criarDecisoes } from './tela-decisoes.js?v=1798372008';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798372008';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -13,7 +15,7 @@ const estadoInicial = () => (planilha ? planilha.criarDadosIniciais() : estadoVa
 
 let estado = carregar(localStorage, estadoInicial());
 let mesSel = mesAtual();
-let aba = 'mes';
+let aba = 'painel';
 
 const $app = document.getElementById('app');
 const $dlg = document.getElementById('dialogo');
@@ -306,6 +308,115 @@ function telaMais() {
     </div>`;
 }
 
+/* ---------- Menu lateral (padrão painel) ---------- */
+const MENU = [
+  { secao: 'Visão geral', itens: [{ aba: 'painel', nome: 'Dashboard', ic: '◈' }] },
+  { secao: 'Financeiro', pilar: true, itens: [
+    { aba: 'mes', nome: 'Mês atual', ic: '◉' },
+    { aba: 'planilha', nome: 'Planilha 12 meses', ic: '▦' },
+    { aba: 'itens', nome: 'Contas e receitas', ic: '☰' },
+  ] },
+  { secao: 'Pesquisa', pilar: true, itens: [{ aba: 'decisoes', nome: 'Decisões de compra', ic: '⚖︎', selo: 'IA' }] },
+  { secao: 'Em breve', itens: [
+    { aba: 'breve-agenda', nome: 'Agenda', ic: '◷', breve: true },
+    { aba: 'breve-tarefas', nome: 'Tarefas', ic: '☑', breve: true },
+    { aba: 'breve-operacao', nome: 'Operação', ic: '⚙', breve: true },
+    { aba: 'breve-fiscal', nome: 'Fiscal (NFS-e)', ic: '§', breve: true },
+    { aba: 'breve-investimentos', nome: 'Investimentos', ic: '↗', breve: true },
+  ] },
+];
+const BREVE = {
+  agenda: 'Seus compromissos e vencimentos no Google Agenda, com lembretes pelo WhatsApp.',
+  tarefas: 'Listas de tarefas ligadas a cada decisão e a cada conta, com prazos.',
+  operacao: 'Contas compartilhadas com sócios e família, com permissões por pessoa.',
+  fiscal: 'Emissão de notas fiscais de serviço (NFS-e) direto do painel.',
+  investimentos: 'Carteira, aportes e metas — conectado ao Open Finance.',
+};
+const pilarDe = (a) => MENU.find((m) => m.itens.some((i) => i.aba === a));
+const itemMenu = (a) => MENU.flatMap((m) => m.itens).find((i) => i.aba === a);
+
+function renderMenu() {
+  document.getElementById('menu').innerHTML = MENU.map((m) => `<div class="menu-secao">
+      <div class="menu-rot">${esc(m.secao)}</div>
+      ${m.itens.map((i) => `<button class="menu-item ${i.aba === aba ? 'ativo' : ''} ${i.breve ? 'breve' : ''}" data-aba="${i.aba}">
+        <span class="mi">${i.ic}</span><span>${esc(i.nome)}</span>${i.selo ? `<span class="menu-selo">${i.selo}</span>` : ''}${i.breve ? '<span class="menu-selo apagado">em breve</span>' : ''}</button>`).join('')}
+    </div>`).join('');
+  document.querySelectorAll('.lateral-rodape [data-aba]').forEach((b) => b.classList.toggle('ativo', b.dataset.aba === aba));
+}
+
+function relogio() {
+  const d = new Date();
+  const el = document.getElementById('relogio');
+  if (el) el.innerHTML = `<div class="rel-data">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+    <div class="rel-hora">${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>`;
+}
+
+/* ---------- Dashboard ---------- */
+function telaPainel() {
+  const mes = mesAtual();
+  const t = totaisDoMes(estado.itens, mes, estado.lancamentos);
+  const pend = proximosVencimentos(estado.itens, mes, new Date());
+  const totPend = pend.reduce((s, p) => s + p.valor, 0);
+  const atrasados = pend.filter((p) => p.atrasado).length;
+  const meses = rangeMeses(mes, 6);
+  const serie = meses.map((m) => ({ m, ...totaisDoMes(estado.itens, m, estado.lancamentos) }));
+  const maxV = Math.max(1, ...serie.flatMap((x) => [x.entradas, x.saidas]));
+  const cats = gastosPorCategoria(estado.lancamentos, mes).slice(0, 6);
+  const maiorCat = cats[0]?.total || 1;
+  const abertas = estado.decisoes.filter((d) => d.status === 'aberta');
+  const hora = new Date().getHours();
+  const saud = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const curto = (m) => nomeMes(m).split(' ')[0].slice(0, 3);
+  return `<div class="saudacao"><div><h2 class="saud-h">${saud}.</h2><p class="texto-suave">Resumo de ${esc(nomeMes(mes))}.</p></div>
+      <button class="btn ouro" data-acao="dec-nova-painel">⚖︎ Vou comprar algo</button></div>
+    ${barraLancar()}
+    <div class="kpis">
+      <div class="kpi destaque"><div class="rot">Sobra do mês</div><div class="val ${t.sobra >= 0 ? 'pos' : 'neg'}">${R(t.sobra)}</div></div>
+      <div class="kpi"><div class="rot">Entradas</div><div class="val">${R(t.entradas)}</div></div>
+      <div class="kpi"><div class="rot">Saídas</div><div class="val">${R(t.saidas)}</div></div>
+      <div class="kpi"><div class="rot">A pagar</div><div class="val">${R(totPend)}</div>
+        <div class="det">${pend.length} conta${pend.length === 1 ? '' : 's'}${atrasados ? ` · <span class="neg">${atrasados} atrasada${atrasados > 1 ? 's' : ''}</span>` : ''}</div></div>
+    </div>
+    <div class="grade-painel">
+      <section class="painel-bloco largo2"><div class="bloco-cab"><h2>Próximos 6 meses</h2>
+          <div class="legenda"><span class="lg ent"></span>Entradas <span class="lg sai"></span>Saídas</div></div>
+        <div class="grafico">${serie.map((x) => `<div class="g-col" title="${esc(nomeMes(x.m))}: sobra ${esc(formatBRL(x.sobra))}">
+            <div class="g-barras"><span class="g-ent" style="height:${((x.entradas / maxV) * 100).toFixed(1)}%"></span><span class="g-sai" style="height:${((x.saidas / maxV) * 100).toFixed(1)}%"></span></div>
+            <div class="g-rot">${esc(curto(x.m))}</div><div class="g-sobra ${x.sobra >= 0 ? 'pos' : 'neg'}">${esc(formatBRL(x.sobra).replace(/,\d\d$/, ''))}</div>
+          </div>`).join('')}</div></section>
+      <section class="painel-bloco"><div class="bloco-cab"><h2>Decisões de compra</h2><button class="btn" data-aba="decisoes">Ver todas</button></div>
+        ${abertas.length ? `<div class="lista">${abertas.slice(0, 4).map((d) => {
+          const et = ETAPAS.find((e) => e.id === etapaAtual(d)); const m = ranking(d)[0];
+          return `<div class="linha clicavel" data-acao="dec-ir" data-id="${esc(d.id)}"><div class="info"><div class="nome">${esc(d.titulo)}</div>
+            <div class="nota">Etapa: ${esc(et.nome)}${m && m.nota !== null ? ` · melhor ${m.nota}/100` : ''}</div></div><span class="seta">›</span></div>`;
+        }).join('')}</div>` : `<div class="vazio-bloco"><p>Antes de qualquer compra: <b>decisão, pesquisa e análise.</b></p>
+          <button class="btn ouro" data-acao="dec-nova-painel">Começar uma decisão</button></div>`}
+      </section>
+      <section class="painel-bloco"><div class="bloco-cab"><h2>A pagar</h2><button class="btn" data-aba="mes">Abrir mês</button></div>
+        <div class="lista">${pend.length ? pend.slice(0, 5).map((p) => `<div class="linha">
+          <div class="dia ${p.atrasado ? 'atraso' : ''}">${p.data.getDate()}</div>
+          <div class="info"><div class="nome">${esc(p.item.nome)}</div>${p.atrasado ? '<div class="nota neg">Venceu</div>' : ''}</div>
+          <span class="valor">${R(p.valor)}</span>
+          <button class="check" data-acao="pago-atual" data-id="${esc(p.item.id)}" aria-label="Marcar como pago">✓</button></div>`).join('')
+          : '<div class="vazio">Tudo pago neste mês ✓</div>'}</div></section>
+      <section class="painel-bloco"><div class="bloco-cab"><h2>Gastos por categoria</h2></div>
+        ${cats.length ? `<div class="lista cats">${cats.map((c) => `<div class="cat-linha">
+          <div class="cat-topo"><span>${esc(c.categoria)}</span><b>${R(c.total)}</b></div>
+          <div class="cat-barra"><span style="width:${Math.max(3, (c.total / maiorCat) * 100).toFixed(1)}%"></span></div></div>`).join('')}</div>`
+          : '<div class="vazio-bloco"><p class="texto-suave">Lance seus gastos do dia acima (texto ou voz) e eles aparecem aqui por categoria.</p></div>'}
+      </section>
+    </div>`;
+}
+
+function telaBreve() {
+  const chave = aba.replace('breve-', '');
+  const i = itemMenu(aba);
+  return `<div class="card vazio-grande"><div class="vazio-ic">${i.ic}</div><h2>${esc(i.nome)}</h2>
+    <p class="texto-suave">${esc(BREVE[chave])}</p><span class="selo selo-esperar">Em construção</span>
+    <p class="texto-suave peq" style="margin-top:18px">O pilar Financeiro e o de Pesquisa já estão funcionando.</p>
+    <button class="btn ouro" data-aba="painel">Voltar ao dashboard</button></div>`;
+}
+
 /* ---------- Diálogos ---------- */
 function abrir(html, aoAbrir) {
   $dlg.innerHTML = html;
@@ -453,7 +564,7 @@ function baixar(nome, conteudo, tipo) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const hojeISO = () => new Date().toISOString().slice(0, 10);
+const hojeISO = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso do aparelho
 
 $arquivo.onchange = async () => {
   const f = $arquivo.files[0];
@@ -517,19 +628,50 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('click', (e) => {
   const tab = e.target.closest('[data-aba]');
-  if (tab) { aba = tab.dataset.aba; render(); window.scrollTo(0, 0); return; }
+  if (tab) {
+    if (tab.dataset.aba === 'decisoes' && aba === 'decisoes') decisoes.fecharDetalhe();
+    aba = tab.dataset.aba; document.body.classList.remove('menu-aberto'); render(); window.scrollTo(0, 0); return;
+  }
   const el = e.target.closest('[data-acao]');
   if (el && acoes[el.dataset.acao]) { e.preventDefault(); acoes[el.dataset.acao](el); }
 });
 
+const TITULOS = { painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha 12 meses', itens: 'Contas e receitas', mais: 'Configurações' };
+
 function render() {
-  const telas = { mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais };
-  $app.innerHTML = telas[aba]();
-  document.querySelectorAll('#abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
+  // guarda o foco para não perder o campo ao redesenhar (ex.: tabela de notas)
+  const a = document.activeElement;
+  const foco = a && $app.contains(a) ? (a.id ? `#${CSS.escape(a.id)}` : a.dataset.op ? `[data-op="${CSS.escape(a.dataset.op)}"][data-crit="${CSS.escape(a.dataset.crit)}"]` : null) : null;
+  if (!itemMenu(aba) && !TITULOS[aba]) aba = 'painel';
+  const telas = { painel: telaPainel, mes: telaMes, planilha: telaPlanilha, itens: telaItens, mais: telaMais, decisoes: decisoes.tela };
+  $app.innerHTML = aba.startsWith('breve-') ? telaBreve() : telas[aba]();
+  document.getElementById('cab-h1').textContent = aba === 'decisoes' ? decisoes.titulo() : TITULOS[aba] || itemMenu(aba)?.nome || '';
+  document.getElementById('cab-pilar').textContent = aba === 'mais' ? 'Conta' : pilarDe(aba)?.pilar ? `Pilar ${pilarDe(aba).secao}` : (pilarDe(aba)?.secao || '');
+  document.title = `${document.getElementById('cab-h1').textContent} — Grupo 7 Pilares`;
+  renderMenu();
+  document.querySelectorAll('#abas button[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
+  if (foco) $app.querySelector(foco)?.focus();
 }
+
+const decisoes = criarDecisoes({
+  est: () => estado, gravar, esc, R, abrir, aviso, render, $dlg,
+  salvarSemRender: () => salvar(estado),
+  sobraAtual: () => totaisDoMes(estado.itens, mesAtual(), estado.lancamentos).sobra,
+  categoriasGasto: () => categoriasDe('saida'),
+  hoje: hojeISO,
+});
+Object.assign(acoes, decisoes.acoes, {
+  'menu-abrir': () => document.body.classList.add('menu-aberto'),
+  'menu-fechar': () => document.body.classList.remove('menu-aberto'),
+  'dec-nova-painel': () => { aba = 'decisoes'; decisoes.fecharDetalhe(); render(); decisoes.acoes['dec-nova'](); },
+  'dec-ir': (el) => { aba = 'decisoes'; decisoes.abrirDecisao(el.dataset.id); render(); window.scrollTo(0, 0); },
+  'pago-atual': (el) => { const i = porId(el.dataset.id); i.pagos[mesAtual()] = true; gravar(); aviso(`${i.nome} marcado como pago`, () => { delete i.pagos[mesAtual()]; gravar(); }); },
+});
+document.addEventListener('change', (e) => { if (aba === 'decisoes') decisoes.aoMudar(e); });
+relogio(); setInterval(relogio, 30000);
 
 render();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798327025').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798372008').catch(() => {});
 }
