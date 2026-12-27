@@ -3,12 +3,12 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798388157';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388157';
-import * as nuvem from './nuvem.js?v=1798388157';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388157';
-import { criarDecisoes } from './tela-decisoes.js?v=1798388157';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388157';
+} from './logic.js?v=1798388285';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388285';
+import * as nuvem from './nuvem.js?v=1798388285';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388285';
+import { criarDecisoes } from './tela-decisoes.js?v=1798388285';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388285';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -88,7 +88,7 @@ async function sincronizar() {
     if (!s2) { await enviarAgora(); return; }
     estado = s2; salvar(estado); render();
     sync = 'ok';
-  } catch (e) { sync = e.offline ? 'offline' : 'erro'; }
+  } catch (e) { sync = e.offline ? 'offline' : nuvem.logado() ? 'erro' : 'local'; }
   statusSync();
 }
 
@@ -105,7 +105,7 @@ async function aposEntrar() {
       if (m.novos) { localStorage.setItem(PENDENTE, '1'); await enviarAgora(); }
       else sync = 'ok';
     } else await enviarAgora();
-  } catch (e) { sync = e.offline ? 'offline' : 'erro'; }
+  } catch (e) { sync = e.offline ? 'offline' : nuvem.logado() ? 'erro' : 'local'; }
   aba = 'painel'; render(); statusSync();
 }
 
@@ -365,18 +365,18 @@ function ouvir(botao) {
 /* ---------- Tela Planilha ---------- */
 function telaPlanilha() {
   const meses = rangeMeses(mesSel, 6);
-  const cab = `<tr><th>Item</th>${meses.map((m) => `<th>${esc(nomeMes(m).replace(/ (\d{2})(\d{2})$/, '/$2'))}</th>`).join('')}</tr>`;
+  const cab = `<tr><th>Item <span class="th-venc">· dia de vencimento</span></th>${meses.map((m) => `<th>${esc(nomeMes(m).replace(/ (\d{2})(\d{2})$/, '/$2'))}</th>`).join('')}</tr>`;
   const corpo = ['saida', 'entrada'].map((tipo) => {
     const itens = estado.itens.filter((i) => i.tipo === tipo && !i.negociar).map((item) => ({ item }));
     const grupos = agrupar(itens, tipo);
     return `<tr class="secao"><td>${tipo === 'saida' ? 'SAÍDAS' : 'CAPITAL'}</td>${meses.map(() => '<td></td>').join('')}</tr>
       ${grupos.map(([g, ls]) => `<tr class="grupo"><td>${esc(g)}</td>${meses.map(() => '<td></td>').join('')}</tr>
-        ${ls.map(({ item }) => `<tr><td title="${esc(item.nome)}">${item.dia ? `<span class="texto-suave">${esc(item.dia)} · </span>` : ''}${esc(item.nome)}</td>
+        ${ls.map(({ item }) => `<tr><td class="cel-nome" data-acao="editar" data-id="${esc(item.id)}" title="${esc(item.nome)} — toque para editar a conta">${item.dia ? `<span class="venc" title="Vence dia ${esc(item.dia)}">${esc(item.dia)}</span>` : '<span class="venc vazio-venc">–</span>'}${esc(item.nome)}</td>
           ${meses.map((m) => {
             const v = valorDoMes(item, m);
-            if (v === null) return '<td></td>';
             const p = parcelaDoMes(item, m);
-            return `<td class="${item.pagos?.[m] ? 'pago' : ''}">${R(v)}${p ? `<span class="parc">${parcTxt(p)}</span>` : ''}</td>`;
+            const editado = item.valorPadrao !== null && item.valores?.[m] !== undefined;
+            return `<td class="cel ${item.pagos?.[m] ? 'pago' : ''} ${editado ? 'editado' : ''}" data-acao="valor" data-id="${esc(item.id)}" data-mes="${m}" title="Toque para editar ${esc(nomeMes(m))}">${v === null ? '<span class="cel-vazia">+</span>' : `${R(v)}${p ? `<span class="parc">${parcTxt(p)}</span>` : ''}`}</td>`;
           }).join('')}</tr>`).join('')}`).join('')}`;
   }).join('');
   const tot = meses.map((m) => totaisDoMes(estado.itens, m, estado.lancamentos));
@@ -384,7 +384,7 @@ function telaPlanilha() {
     <tr class="total"><td>Total entradas</td>${tot.map((t) => `<td class="pos">${R(t.entradas)}</td>`).join('')}</tr>
     <tr class="total sobra"><td>Sobra</td>${tot.map((t) => `<td class="${t.sobra < 0 ? 'neg' : ''}">${R(t.sobra)}</td>`).join('')}</tr>`;
   return `${navMes()}
-    <p class="texto-suave" style="text-align:center">6 meses a partir de ${esc(nomeMes(mesSel))} · ✓ = pago/recebido</p>
+    <p class="texto-suave" style="text-align:center">Toque em qualquer valor para editar · o número antes do nome é o dia de vencimento · ✓ = pago/recebido</p>
     <div class="tabela-wrap"><table>${cab}${corpo}${pe}</table></div>`;
 }
 
@@ -549,15 +549,17 @@ function abrir(html, aoAbrir) {
   aoAbrir?.($dlg);
 }
 
-function dialogoValor(id) {
+function dialogoValor(id, mes = mesSel) {
   const item = porId(id);
-  const atual = valorDoMes(item, mesSel);
-  const temPadrao = item.valorPadrao !== null && item.valores?.[mesSel] !== undefined;
+  const atual = valorDoMes(item, mes);
+  const temPadrao = item.valorPadrao !== null && item.valores?.[mes] !== undefined;
+  const rotPago = item.tipo === 'saida' ? 'Já paguei' : 'Já recebi';
   abrir(`<form method="dialog" id="f-valor">
     <h2>${esc(item.nome)}</h2>
-    <p class="texto-suave">Valor de ${esc(nomeMes(mesSel))}. Os outros meses não mudam.</p>
+    <p class="texto-suave">Valor de <b>${esc(nomeMes(mes))}</b>${item.dia ? ` · vence dia ${esc(item.dia)}` : ''}. Os outros meses não mudam.</p>
     <div class="campo"><label for="v">Valor (R$)</label>
-      <input id="v" name="v" inputmode="decimal" autocomplete="off" value="${atual === null ? '' : esc(String(atual).replace('.', ','))}"></div>
+      <input id="v" name="v" inputmode="decimal" autocomplete="off" placeholder="Ex.: 133,50" value="${atual === null ? '' : esc(atual.toFixed(2).replace('.', ','))}"></div>
+    <label class="marcar"><input type="checkbox" name="pg" ${item.pagos?.[mes] ? 'checked' : ''}><span>${rotPago} (${esc(nomeMes(mes))})</span></label>
     <div class="erro" id="erro"></div>
     <div class="acoes">
       ${temPadrao ? `<button type="button" class="btn esq" data-acao="valor-padrao">Voltar a ${R(item.valorPadrao)}</button>` : ''}
@@ -567,13 +569,17 @@ function dialogoValor(id) {
     const inp = d.querySelector('#v'); inp.focus(); inp.select();
     d.querySelector('#f-valor').onsubmit = (e) => {
       const n = parseValorBR(inp.value);
-      if (inp.value.trim() === '') { delete item.valores[mesSel]; }
-      else if (n === null) { e.preventDefault(); d.querySelector('#erro').textContent = 'Valor inválido. Ex.: 1.196,31'; return; }
-      else item.valores[mesSel] = n;
+      if (inp.value.trim() === '') { delete item.valores[mes]; }
+      else if (n === null) { e.preventDefault(); d.querySelector('#erro').textContent = 'Valor inválido. Ex.: 133,50'; return; }
+      else if (n === item.valorPadrao && item.valores[mes] === undefined) { /* igual ao padrão: nada a mudar */ }
+      else item.valores[mes] = n;
+      if (d.querySelector('[name=pg]').checked) item.pagos[mes] = true; else delete item.pagos[mes];
       gravar();
+      aviso(`${item.nome}: ${inp.value.trim() ? formatBRL(n) : 'valor removido'} em ${nomeMes(mes)}`);
     };
   });
   $dlg.dataset.id = id;
+  $dlg.dataset.mes = mes;
 }
 
 function formaDe(i) { return i.parcelas ? 'parcelado' : i.valorPadrao !== null ? 'fixo' : 'pormes'; }
@@ -722,8 +728,8 @@ const acoes = {
     if (i.pagos[mesSel]) delete i.pagos[mesSel]; else i.pagos[mesSel] = true;
     gravar();
   },
-  valor: (el) => dialogoValor(el.dataset.id),
-  'valor-padrao': () => { delete porId($dlg.dataset.id).valores[mesSel]; $dlg.close(); gravar(); },
+  valor: (el) => dialogoValor(el.dataset.id, el.dataset.mes || mesSel),
+  'valor-padrao': () => { delete porId($dlg.dataset.id).valores[$dlg.dataset.mes || mesSel]; $dlg.close(); gravar(); },
   fechar: () => $dlg.close(),
   novo: () => dialogoItem(null),
   editar: (el) => dialogoItem(el.dataset.id),
@@ -821,5 +827,5 @@ render();
 sincronizar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798388157').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798388285').catch(() => {});
 }

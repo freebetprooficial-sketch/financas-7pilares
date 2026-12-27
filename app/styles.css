@@ -396,3 +396,16 @@ button.plano b { color: var(--texto); font-weight: 600; }
 .giro { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(212,175,90,.3); border-top-color: var(--ouro); animation: girar .8s linear infinite; flex: none; }
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (min-width: 560px) { .ia-auto { flex-basis: auto; } }
+
+/* planilha editável */
+td.cel { cursor: pointer; transition: background .12s; }
+td.cel:hover, td.cel:focus-visible { background: #1d1910; box-shadow: inset 0 0 0 1px var(--ouro-escuro); }
+td.cel.editado { color: var(--ouro-claro); }
+.cel-vazia { color: #3a3a40; font-weight: 700; }
+td.cel:hover .cel-vazia { color: var(--ouro); }
+td.cel-nome { cursor: pointer; }
+td.cel-nome:hover { color: var(--ouro-claro); }
+.venc { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 5px; margin-right: 8px; border-radius: 6px;
+  background: var(--sup2); border: 1px solid var(--ouro-escuro); color: var(--ouro); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.venc.vazio-venc { border-color: var(--linha); color: #55524b; }
+.th-venc { font-family: Montserrat, sans-serif; font-size: 10.5px; letter-spacing: 0; color: var(--suave); font-weight: 500; }
