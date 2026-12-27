@@ -2,8 +2,8 @@
 import {
   TIPOS_CONTA, novaConta, movimentoAjuste, movimentosTransferencia, extrato, saldoConta,
   resumoCaixa, previstoDoMes, ordem,
-} from './caixa.js?v=1798388970';
-import { parseValorBR, nomeMes, mesAtual, valorDoMes } from './logic.js?v=1798388970';
+} from './caixa.js?v=1798390186';
+import { parseValorBR, nomeMes, mesAtual, valorDoMes } from './logic.js?v=1798390186';
 
 export function criarCaixa(ctx) {
   const { est, gravar, esc, R, abrir, aviso, hoje } = ctx;

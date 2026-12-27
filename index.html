@@ -3,162 +3,260 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Grupo 7 Pilares — seu assessor financeiro e operacional</title>
-  <meta name="description" content="Converse com seu assessor por texto ou áudio: ele lança gastos, avisa vencimentos, organiza agenda, tarefas e notas fiscais.">
+  <title>Grupo 7 Pilares | Controle financeiro e decisões de compra com IA</title>
+  <meta name="description" content="Reúna suas contas, registre gastos por voz e use a IA para comparar preços e ver quanto sobra depois de cada compra. Experimente o Grupo 7 Pilares por 7 dias grátis.">
   <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://grupo7pilares.com.br/">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Grupo 7 Pilares">
+  <meta property="og:url" content="https://grupo7pilares.com.br/">
+  <meta property="og:title" content="Grupo 7 Pilares | Veja o que sobra antes de gastar">
+  <meta property="og:description" content="Seu assessor financeiro com IA compara preços, organiza suas contas e mostra o impacto de cada compra no mês.">
+  <meta property="og:image" content="https://grupo7pilares.com.br/img/painel-dashboard.png">
+  <meta property="og:image:alt" content="Painel financeiro do Grupo 7 Pilares com saldos e projeção dos próximos seis meses">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
   <link rel="icon" href="img/icone.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=1798388970">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&amp;family=Montserrat:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="site.css?v=1798390186">
+  <script src="site.js?v=1798390186" defer></script>
 </head>
-<body>
-  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
-
-  <header class="topo">
-    <a class="marca" href="./" aria-label="Grupo 7 Pilares, início">
-      <img src="img/icone.svg" alt="" width="36" height="36">
-      <span class="marca-nome">Grupo 7 Pilares</span>
-    </a>
-    <nav class="menu" aria-label="Seções">
-      <a href="#pilares">Pilares</a>
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#planos">Planos</a>
-      <a href="#perguntas">Perguntas</a>
-    </nav>
-    <div class="acesso">
-      <a class="botao fantasma" href="app/#entrar">Entrar</a>
-      <a class="botao ouro" href="#planos">Assinar</a>
+<body id="inicio">
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5Z"/><path d="m8.5 11.5 2.5 2.7 5-5.2"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10v1.5a7 7 0 0 0 14 0V10M12 19v3m-3 0h6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 5q1 8 8 9-7 1-8 8-1-7-8-8 7-1 8-9Zm9-4q0 4 4 5-4 0-4 4-1-4-5-4 4-1 5-5Z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#inicio" aria-label="Grupo 7 Pilares, início">
+        <img src="img/icone.svg" width="48" height="48" alt="" loading="lazy">
+        <span>Grupo <b>7 Pilares</b></span>
+      </a>
+      <nav id="menu" aria-label="Navegação principal">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#financeiro">Financeiro</a>
+        <a href="#pilares">Os 7 pilares</a>
+        <a href="#planos">Planos</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+      <div class="access">
+        <a href="app/#entrar">Entrar</a>
+        <a class="outline" href="app/#criar">Criar conta <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <button type="button" id="hamburger" aria-controls="menu" aria-expanded="false" aria-label="Menu principal"><span></span><span></span></button>
+      </div>
     </div>
   </header>
-
   <main id="conteudo">
     <section class="hero" aria-labelledby="titulo">
-      <div class="hero-texto">
-        <h1 id="titulo">Sua vida financeira, sustentada por sete pilares.</h1>
-        <p class="lead">Escreva ou mande um áudio como se falasse com um assessor. Ele lança o gasto, avisa o que vence, organiza a agenda e mostra para onde foi cada real.</p>
-        <div class="hero-acoes">
-          <a class="botao ouro grande" href="app/#criar">Começar 7 dias grátis</a>
-          <a class="botao fantasma grande" href="#pilares">Ver os pilares</a>
-        </div>
-        <p class="nota-pequena">Sem cartão de crédito para testar.</p>
-      </div>
-
-      <div class="templo" id="pilares" aria-label="Os sete pilares">
-        <div class="conversa" aria-live="polite">
-          <div class="conversa-cabeca">
-            <span class="conversa-nome" id="c-nome">Financeiro</span>
-            <span class="selo" id="c-selo">Disponível agora</span>
+      <div class="wrap intro">
+        <div class="pitch">
+          <p class="signature">Assessor financeiro com IA</p>
+          <h1 id="titulo">Veja o que sobra<br><span>antes de gastar.</span></h1>
+          <p class="lead">Reúna suas contas em um só painel. A IA compara preços em lojas brasileiras e mostra quanto vai sobrar no mês se você comprar hoje.</p>
+          <div class="actions">
+            <a class="gold" href="app/#criar">Começar 7 dias grátis <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="demo-link" href="#simulacao"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path fill="currentColor" stroke="none" d="M13 10.5 22 16l-9 5.5Z"/></svg>Ver demonstração</a>
           </div>
-          <p class="balao voce" id="c-voce">gastei 30 na padaria camponesa</p>
-          <p class="balao assessor" id="c-assessor">Lancei R$ 30,00 em Alimentação. Neste mês você já gastou R$ 412,00 com alimentação.</p>
-          <p class="conversa-desc" id="c-desc">Contas, cartões, parcelas e gastos do dia a dia, com categorias automáticas.</p>
+          <p class="note"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg>Sem fidelidade. Cancele quando quiser.</p>
         </div>
-        <div class="colunata" role="tablist" aria-label="Escolha um pilar">
-          <!-- preenchido por site.js -->
+        <div class="showcase">
+          <button class="browser zoom" type="button" aria-label="Ampliar painel financeiro">
+            <span class="browser-bar" aria-hidden="true"><i></i><span>grupo7pilares.com.br</span><svg class="icon"><use href="#expand"/></svg></span>
+            <span class="screen"><img src="img/painel-dashboard.png" alt="Painel com saldo em caixa, sobra do mês, contas a pagar e gráfico de entradas e saídas" width="1440" height="900" fetchpriority="high"></span>
+          </button>
+          <button class="phone zoom" type="button" aria-label="Ampliar visão do mês no celular">
+            <img src="img/painel-celular.png" alt="Painel no celular com sobra do mês, saldo em caixa, entradas, saídas e contas a pagar" width="390" height="844">
+          </button>
         </div>
-        <div class="base" aria-hidden="true"><span></span><span></span></div>
+      </div>
+    </section>
+    <nav class="quick wrap" aria-label="Explorar recursos">
+      <a href="#como-funciona">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true"><circle cx="17" cy="17" r="12"/><path d="m26 26 10 10M17 9c0 5 2 7 7 8-5 1-7 3-7 8-1-5-3-7-8-8 5-1 7-3 8-8ZM32 3v8m-4-4h8"/></svg>
+        <span><strong>Pesquisa com IA</strong>Compare antes de comprar.</span>
+      </a>
+      <a href="#financeiro">
+        <svg class="icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M34 17v-4a2 2 0 0 0-2-2H7c-4 0-4-5-1-5l22-3v8M4 9v22q0 3 3 3h25q2 0 2-2v-6"/><rect x="23" y="17" width="14" height="9" rx="2"/><circle cx="28" cy="21.5" r="1"/></svg>
+        <span><strong>Caixa e saldos</strong>Veja todas as contas juntas.</span>
+      </a>
+      <a href="#voz">
+        <svg class="icon" aria-hidden="true"><use href="#mic"/></svg>
+        <span><strong>Texto ou voz</strong>Registre gastos em uma frase.</span>
+      </a>
+    </nav>
+
+    <section class="wrap section split" id="como-funciona" aria-labelledby="compra">
+      <div>
+        <h2 id="compra">Essa compra cabe no seu mês?</h2>
+        <p>O saldo do banco pode incluir o dinheiro da próxima fatura. Antes de gastar, veja o que sobra depois dos compromissos do mês.</p>
+        <ol class="steps">
+          <li><h3>Decisão</h3>Informe o que precisa, quanto quer gastar e o que é indispensável.</li>
+          <li><h3>Pesquisa</h3>A IA busca ofertas reais em lojas brasileiras, com preço, link e custo total. Você também pode abrir a pesquisa no ChatGPT ou no Grok.</li>
+          <li><h3>Análise</h3>Compare as opções por critério, com notas de 0 a 100. A IA sugere comprar, negociar, esperar ou não comprar. Ao confirmar a compra, o gasto entra no financeiro.</li>
+        </ol>
+        <button type="button" class="text-link zoom"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>Ver a comparação no painel
+          <img hidden loading="lazy" src="img/painel-decisao.png" width="1440" height="900" alt="Decisão de compra de notebook com opções, pesos por critério e notas finais">
+        </button>
+      </div>
+      <div class="simulation reveal" id="simulacao" role="region" aria-label="Simulação de compra de um notebook">
+        <div class="sim-head"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg>Simulação de compra
+          <button type="button" id="replay"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>Repetir</button>
+        </div>
+        <p class="quote">“Quero um notebook para trabalhar, com 16 GB de memória e SSD, até R$&nbsp;4.000.”</p>
+        <div class="offers">
+          <p><span>Modelo</span><span>Preço</span><span>Nota</span></p>
+          <p><strong>IdeaPad Slim 3i</strong><span>R$ 3.599</span><strong>88/100</strong></p>
+          <p><span>Aspire Go 15</span><span>R$ 3.299</span><span>83/100</span></p>
+        </div>
+        <label for="balance">Sobra antes da compra <output id="before" for="balance">R$ 4.904,83</output></label>
+        <input id="balance" type="range" min="200000" max="800000" step="1" value="490483" aria-describedby="hint">
+        <small id="hint">Ajuste o valor para testar outro cenário.</small>
+        <div class="result">
+          <p id="status" role="status">Comprar o IdeaPad</p>
+          <p>Sobra após a compra <strong id="after">R$ 1.305,83</strong></p>
+        </div>
+        <small>Valores ilustrativos. A simulação usa o modelo com maior nota.</small>
       </div>
     </section>
 
-    <section class="secao como" id="como-funciona" aria-labelledby="como-titulo">
-      <h2 id="como-titulo">Como funciona</h2>
-      <ol class="passos">
-        <li>
-          <h3>Crie sua conta</h3>
-          <p>Cadastre suas contas fixas, cartões e financiamentos uma vez. As parcelas passam a contar sozinhas.</p>
-        </li>
-        <li>
-          <h3>Converse no dia a dia</h3>
-          <p>“Gastei 80 na farmácia”, “recebi 500 do cliente”. Por texto ou áudio, do jeito que você fala.</p>
-        </li>
-        <li>
-          <h3>Acompanhe o mês</h3>
-          <p>Veja o que entrou, o que saiu, o que falta pagar e quanto sobra, mês a mês, como numa planilha que se preenche sozinha.</p>
-        </li>
-      </ol>
-    </section>
+    <div class="band">
+      <section class="wrap section" id="financeiro" aria-labelledby="caixa">
+        <div class="split finances">
+          <div>
+            <h2 id="caixa">O que entrou e o que ainda falta entrar.</h2>
+            <p>Acompanhe o total em caixa e o saldo de cada banco, corretora de cripto e plataforma, como Hotmart e Mercado Livre. Veja à parte o que ainda tem a receber.</p>
+            <p>Compare o previsto com o realizado, registre transferências entre contas e use “Atualizar saldos” para conferir os valores com o banco.</p>
+          </div>
+          <button type="button" class="capture zoom reveal" aria-label="Ampliar a tela de caixa e saldos">
+            <span class="screen"><img loading="lazy" width="1440" height="900" src="img/painel-caixa.png" alt="Caixa e saldos com valores disponíveis, a receber e previstos por conta"></span>
+            <span class="enlarge"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+          </button>
+        </div>
+        <div class="split daily">
+          <div>
+            <h3>Do trimestre aos próximos seis meses</h3>
+            <p>Edite contas fixas, receitas previstas, cartões e parcelas na planilha trimestral. Confira vencimentos, veja alertas de atraso e marque o que já pagou.</p>
+            <p>O painel mostra a sobra do mês, entradas, saídas, contas a pagar, gastos por categoria e a projeção dos próximos seis meses.</p>
+          </div>
+          <div id="voz">
+            <h3>Fale ou digite como de costume</h3>
+            <p>O app identifica valor, data, categoria e conta. A classificação automática aprende com suas escolhas.</p>
+            <div class="voice" aria-label="Exemplos de lançamento">
+              <svg class="icon" aria-hidden="true"><use href="#mic"/></svg>
+              <div>
+                <button type="button" aria-pressed="true">“Gastei 30 padaria”</button>
+                <button type="button" aria-pressed="false">“Recebi 3000 Hotmart”</button>
+              </div>
+              <p role="status" id="entry">Saída de R$ 30,00 em Alimentação</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
-    <section class="secao painel" aria-labelledby="painel-titulo">
-      <div class="painel-texto">
-        <h2 id="painel-titulo">Um painel que fala a sua língua</h2>
-        <ul class="lista-ouro">
-          <li>Sobra do mês sempre à vista</li>
-          <li>Vencimentos em ordem, atrasados em destaque</li>
-          <li>Gastos por categoria, sem você classificar nada</li>
-          <li>Parcelas que contam sozinhas: 2/36, 3/36…</li>
-          <li>Exportação para planilha quando precisar</li>
-        </ul>
-        <a class="botao ouro" href="app/">Abrir o painel</a>
+    <section class="wrap section split temple" id="pilares" aria-labelledby="sete">
+      <div>
+        <h2 id="sete">Os sete pilares</h2>
+        <p>Pesquisa e Financeiro já estão disponíveis. Selecione uma coluna para conhecer cada pilar.</p>
+        <div id="pillar-info" aria-live="polite" aria-atomic="true">
+          <span id="availability">Disponível agora</span>
+          <h3 id="pillar-name">Financeiro</h3>
+          <p id="pillar-text">Controle saldos, contas a pagar e parcelas. Veja quanto resta no mês e registre movimentações por texto ou voz.</p>
+        </div>
       </div>
-      <figure class="painel-tela">
-        <img src="img/painel-mes.png" alt="Tela do mês no app: sobra do mês, entradas, saídas e contas a pagar" width="390" height="844" loading="lazy">
-      </figure>
+      <div class="columns reveal" role="group" aria-label="Escolha um dos sete pilares">
+        <button type="button" aria-pressed="false">Pesquisa</button>
+        <button type="button" aria-pressed="false">Agenda</button>
+        <button type="button" aria-pressed="false">Tarefas</button>
+        <button type="button" aria-pressed="false">Operação</button>
+        <button type="button" aria-pressed="false">Fiscal</button>
+        <button type="button" aria-pressed="false">Investimentos</button>
+        <button type="button" aria-pressed="true">Financeiro</button>
+      </div>
     </section>
 
-    <section class="secao planos" id="planos" aria-labelledby="planos-titulo">
-      <h2 id="planos-titulo">Planos</h2>
-      <p class="secao-lead">Todos os pilares liberados conforme forem lançados, sem custo extra. Teste por 7 dias.</p>
-      <div class="planos-lista">
-        <article class="plano">
+    <section class="band" aria-labelledby="seguranca">
+      <div class="wrap privacy">
+        <svg class="icon" aria-hidden="true"><use href="#shield"/></svg>
+        <div><h2 id="seguranca">Seus dados, seu controle.</h2>
+          <p>Sua senha é protegida e os dados trafegam criptografados por HTTPS. Exporte seus registros em JSON ou CSV a qualquer momento.</p>
+        </div>
+        <p>Com a conta na nuvem, celular e computador ficam sincronizados. Instale o app pelo navegador e acesse também offline.</p>
+      </div>
+    </section>
+
+    <section class="wrap section plans" id="planos" aria-labelledby="precos">
+      <h2 id="precos">Comece com 7 dias grátis.</h2>
+      <p>Os dois planos incluem Pesquisa e Financeiro. Cancele quando quiser.</p>
+      <div class="prices reveal">
+        <article>
           <h3>Mensal</h3>
-          <p class="preco"><span class="moeda">R$</span>34,90<span class="periodo">/mês</span></p>
-          <p class="plano-desc">Cancele quando quiser.</p>
-          <a class="botao fantasma largo" href="app/#criar">Começar teste grátis</a>
+          <p class="price"><strong data-price="monthly">R$ 34,90</strong> / mês</p>
+          <p>Cobrança mensal.</p>
+          <a class="outline" href="app/#criar" aria-label="Assinar plano mensal">Assinar <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
-        <article class="plano destaque">
+        <article>
           <h3>Anual</h3>
-          <p class="preco"><span class="moeda">R$</span>24,90<span class="periodo">/mês</span></p>
-          <p class="plano-desc">R$ 298,80 por ano. Economia de R$ 120 em relação ao mensal.</p>
-          <a class="botao ouro largo" href="app/#criar">Começar teste grátis</a>
+          <span id="saving">Economize R$ 120 por ano</span>
+          <p class="price"><strong data-price="annual">R$ 24,90</strong> / mês</p>
+          <p>Cobrança de <span data-price="total">R$ 298,80</span> por ano.</p>
+          <a class="gold" href="app/#criar" aria-label="Assinar plano anual">Assinar <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </article>
       </div>
     </section>
 
-    <section class="secao perguntas" id="perguntas" aria-labelledby="perguntas-titulo">
-      <h2 id="perguntas-titulo">Perguntas frequentes</h2>
-      <details>
-        <summary>Preciso saber de finanças para usar?</summary>
-        <p>Não. Você escreve como fala, “gastei 30 na padaria”, e o app entende o valor, a categoria e a data.</p>
-      </details>
-      <details>
-        <summary>Onde ficam meus dados?</summary>
-        <p>Hoje, no seu próprio aparelho: nada é enviado para servidores. Você pode exportar um backup quando quiser. A sincronização entre celular e computador, com login, chega na próxima versão.</p>
-      </details>
-      <details>
-        <summary>Funciona no celular?</summary>
-        <p>Sim. Abra no navegador e adicione à tela inicial: ele funciona como um app, inclusive sem internet.</p>
-      </details>
-      <details>
-        <summary>Quais pilares já estão disponíveis?</summary>
-        <p>O Financeiro está disponível agora. Investimentos, Agenda, Tarefas, Fiscal, Pesquisa e Operação serão liberados aos poucos, sem custo extra para quem já assina.</p>
-      </details>
-      <details>
-        <summary>Posso dividir com meu sócio ou minha família?</summary>
-        <p>Esse é o pilar Operação, que está em desenvolvimento: contas compartilhadas, com cada pessoa vendo só o que você liberar.</p>
-      </details>
+    <section class="wrap section faq" id="duvidas" aria-labelledby="faq-title">
+      <h2 id="faq-title">Dúvidas frequentes</h2>
+      <div>
+        <details><summary>Como a IA escolhe uma opção de compra?</summary>
+          <p>Ela compara preços encontrados em lojas brasileiras, custo total e critérios como garantia e durabilidade. Você ajusta o peso de cada critério. A nota ajuda a decidir, mas os preços podem mudar. Confira a oferta no link da loja antes de comprar.</p>
+        </details>
+        <details><summary>Qual a diferença entre caixa e sobra do mês?</summary>
+          <p>O caixa reúne os saldos das suas contas e identifica os valores a receber. A sobra é a diferença entre as entradas e as saídas do mês. É essa diferença que a IA usa para mostrar o impacto da compra.</p>
+        </details>
+        <details><summary>Posso usar no celular e no computador?</summary>
+          <p>Sim. Use a mesma conta nos dois aparelhos para sincronizar os registros. No celular, você pode instalar o app pelo navegador. O acesso offline permite consultar o painel sem conexão. A pesquisa de preços na internet precisa de conexão.</p>
+        </details>
+        <details><summary>O app já se conecta ao meu banco?</summary>
+          <p>O Open Finance está previsto para o pilar Investimentos. Hoje, você pode conferir os valores no banco e atualizar cada conta pela opção “Atualizar saldos”.</p>
+        </details>
+        <details><summary>Quais recursos chegam em breve?</summary>
+          <p>Agenda com Google Agenda, Tarefas, contas compartilhadas em Operação, emissão de NFS-e em Fiscal, Investimentos com Open Finance e o assistente no WhatsApp estão previstos para as próximas versões.</p>
+        </details>
+        <details><summary>Como funciona o teste grátis?</summary>
+          <p>Você tem 7 dias para experimentar Pesquisa e Financeiro. Para continuar, escolha a assinatura mensal ou anual. Não há fidelidade e você pode cancelar quando quiser.</p>
+        </details>
+      </div>
     </section>
 
-    <section class="chamada" aria-labelledby="chamada-titulo">
-      <h2 id="chamada-titulo">Comece pelo primeiro pilar hoje.</h2>
-      <a class="botao ouro grande" href="app/#criar">Começar 7 dias grátis</a>
+    <section class="closing" aria-labelledby="final">
+      <div class="wrap">
+        <h2 id="final">Quanto vai sobrar na sua próxima compra?</h2>
+        <a class="gold" href="app/#criar">Começar 7 dias grátis <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
     </section>
   </main>
-
-  <footer class="rodape">
-    <div class="rodape-marca">
-      <img src="img/icone.svg" alt="" width="28" height="28">
-      <span>Grupo 7 Pilares</span>
-    </div>
-    <nav aria-label="Rodapé">
-      <a href="#pilares">Pilares</a>
-      <a href="#planos">Planos</a>
-      <a href="#perguntas">Perguntas</a>
-      <a href="app/#entrar">Entrar</a>
-    </nav>
-    <p class="copy">© 2026 Grupo 7 Pilares</p>
+  <footer class="wrap">
+    <a class="brand" href="#inicio" aria-label="Grupo 7 Pilares, voltar ao início">
+      <img src="img/icone.svg" alt="" width="48" height="48" loading="lazy">
+      <span>Grupo <b>7 Pilares</b></span>
+    </a>
+    <a href="#planos">Planos</a>
+    <a href="#duvidas">Dúvidas</a>
+    <a href="app/">Abrir o painel</a>
+    <a href="app/#entrar">Entrar</a>
   </footer>
-
-  <script src="site.js?v=1798388970" defer></script>
+  <dialog aria-label="Tela ampliada do aplicativo">
+    <form method="dialog"><span class="swipe-hint">Deslize para explorar</span><button type="submit" aria-label="Fechar imagem" autofocus>Fechar ×</button></form>
+    <div tabindex="0" class="image-scroll" role="region" aria-label="Imagem do painel. Role para ver os detalhes."></div>
+  </dialog>
 </body>
 </html>

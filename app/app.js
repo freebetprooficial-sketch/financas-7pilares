@@ -3,14 +3,14 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798388970';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388970';
-import * as nuvem from './nuvem.js?v=1798388970';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388970';
-import { criarDecisoes } from './tela-decisoes.js?v=1798388970';
-import { criarCaixa } from './tela-caixa.js?v=1798388970';
-import { detectarConta, resumoCaixa } from './caixa.js?v=1798388970';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388970';
+} from './logic.js?v=1798390186';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798390186';
+import * as nuvem from './nuvem.js?v=1798390186';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798390186';
+import { criarDecisoes } from './tela-decisoes.js?v=1798390186';
+import { criarCaixa } from './tela-caixa.js?v=1798390186';
+import { detectarConta, resumoCaixa } from './caixa.js?v=1798390186';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798390186';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -884,5 +884,5 @@ render();
 sincronizar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798388970').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798390186').catch(() => {});
 }

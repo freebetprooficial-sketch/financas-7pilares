@@ -1,7 +1,7 @@
 // Fluxo de caixa: contas (bancos, cripto, plataformas, a receber), saldos e previsto x realizado.
 // O saldo é sempre CALCULADO (nunca guardado), para não contar nada duas vezes:
 //   saldo = ajustes/transferências (movimentos) + lançamentos com conta + contas fixas pagas/recebidas com conta.
-import { valorDoMes, normalizarTexto } from './logic.js?v=1798388970';
+import { valorDoMes, normalizarTexto } from './logic.js?v=1798390186';
 
 export const TIPOS_CONTA = {
   banco: 'Bancos',
