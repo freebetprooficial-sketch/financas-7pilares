@@ -3,12 +3,12 @@ import {
   proximosVencimentos, parseValorBR, formatBRL, fimItem, reancorarParcelas, congelarAntes,
   parseLancamento, lancamentosDoMes, categorizar, gastosPorCategoria, normalizarTexto,
   CATEGORIAS_GASTO, CATEGORIAS_ENTRADA,
-} from './logic.js?v=1798388285';
-import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388285';
-import * as nuvem from './nuvem.js?v=1798388285';
-import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388285';
-import { criarDecisoes } from './tela-decisoes.js?v=1798388285';
-import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388285';
+} from './logic.js?v=1798388400';
+import { carregar, salvar, exportarJSON, importarJSON, exportarCSV, mesclarEstado, validarEstado, normalizarEstado } from './storage.js?v=1798388400';
+import * as nuvem from './nuvem.js?v=1798388400';
+import { estadoVazio, GRUPOS_SAIDA, GRUPOS_ENTRADA } from './seed.js?v=1798388400';
+import { criarDecisoes } from './tela-decisoes.js?v=1798388400';
+import { etapaAtual, ETAPAS, ranking } from './decisoes.js?v=1798388400';
 
 // dados da planilha só existem no computador (arquivo não publicado); no site publicado o app começa vazio
 const planilha = null;
@@ -363,29 +363,57 @@ function ouvir(botao) {
 }
 
 /* ---------- Tela Planilha ---------- */
-function telaPlanilha() {
-  const meses = rangeMeses(mesSel, 6);
-  const cab = `<tr><th>Item <span class="th-venc">· dia de vencimento</span></th>${meses.map((m) => `<th>${esc(nomeMes(m).replace(/ (\d{2})(\d{2})$/, '/$2'))}</th>`).join('')}</tr>`;
+// Planilha em blocos de trimestre (3 trimestres por tela: ex. Out–Dez, Jan–Mar, Abr–Jun).
+const inicioTri = (m) => { const [a, mm] = m.split('-').map(Number); return `${a}-${String(Math.floor((mm - 1) / 3) * 3 + 1).padStart(2, '0')}`; };
+const curtoMes = (m) => nomeMes(m).replace(/^(\S{3})\S*\s(\d{2})(\d{2})$/, '$1/$3');
+
+function blocoTrimestre(ini) {
+  const atual = mesAtual();
+  // no trimestre de hoje, os meses que já passaram ficam de fora (dá para ver voltando com ‹)
+  const meses = rangeMeses(ini, 3).filter((m) => inicioTri(atual) !== ini || m >= atual);
+  const [a, mm] = ini.split('-').map(Number);
+  const n = Math.floor((mm - 1) / 3) + 1;
+  const cab = `<tr><th>Item <span class="th-venc">· venc.</span></th>${meses.map((m) => `<th class="${m === atual ? 'mes-atual' : ''}">${esc(curtoMes(m))}</th>`).join('')}<th class="th-tri">Total</th></tr>`;
+  const soma = (item) => meses.reduce((s, m) => s + (valorDoMes(item, m) || 0), 0);
   const corpo = ['saida', 'entrada'].map((tipo) => {
     const itens = estado.itens.filter((i) => i.tipo === tipo && !i.negociar).map((item) => ({ item }));
     const grupos = agrupar(itens, tipo);
-    return `<tr class="secao"><td>${tipo === 'saida' ? 'SAÍDAS' : 'CAPITAL'}</td>${meses.map(() => '<td></td>').join('')}</tr>
-      ${grupos.map(([g, ls]) => `<tr class="grupo"><td>${esc(g)}</td>${meses.map(() => '<td></td>').join('')}</tr>
-        ${ls.map(({ item }) => `<tr><td class="cel-nome" data-acao="editar" data-id="${esc(item.id)}" title="${esc(item.nome)} — toque para editar a conta">${item.dia ? `<span class="venc" title="Vence dia ${esc(item.dia)}">${esc(item.dia)}</span>` : '<span class="venc vazio-venc">–</span>'}${esc(item.nome)}</td>
+    const vazio = meses.map(() => '<td></td>').join('') + '<td></td>';
+    return `<tr class="secao"><td>${tipo === 'saida' ? 'SAÍDAS' : 'CAPITAL'}</td>${vazio}</tr>
+      ${grupos.map(([g, ls]) => `<tr class="grupo"><td>${esc(g)}</td>${vazio}</tr>
+        ${ls.map(({ item }) => {
+          const tot = soma(item);
+          return `<tr><td class="cel-nome" data-acao="editar" data-id="${esc(item.id)}" title="${esc(item.nome)} — toque para editar a conta">${item.dia ? `<span class="venc" title="Vence dia ${esc(item.dia)}">${esc(item.dia)}</span>` : '<span class="venc vazio-venc">–</span>'}${esc(item.nome)}</td>
           ${meses.map((m) => {
             const v = valorDoMes(item, m);
             const p = parcelaDoMes(item, m);
             const editado = item.valorPadrao !== null && item.valores?.[m] !== undefined;
-            return `<td class="cel ${item.pagos?.[m] ? 'pago' : ''} ${editado ? 'editado' : ''}" data-acao="valor" data-id="${esc(item.id)}" data-mes="${m}" title="Toque para editar ${esc(nomeMes(m))}">${v === null ? '<span class="cel-vazia">+</span>' : `${R(v)}${p ? `<span class="parc">${parcTxt(p)}</span>` : ''}`}</td>`;
-          }).join('')}</tr>`).join('')}`).join('')}`;
+            return `<td class="cel ${item.pagos?.[m] ? 'pago' : ''} ${editado ? 'editado' : ''} ${m === atual ? 'mes-atual' : ''}" data-acao="valor" data-id="${esc(item.id)}" data-mes="${m}" title="Toque para editar ${esc(nomeMes(m))}">${v === null ? '<span class="cel-vazia">+</span>' : `${R(v)}${p ? `<span class="parc">${parcTxt(p)}</span>` : ''}`}</td>`;
+          }).join('')}<td class="td-tri">${tot ? R(Math.round(tot * 100) / 100) : ''}</td></tr>`;
+        }).join('')}`).join('')}`;
   }).join('');
   const tot = meses.map((m) => totaisDoMes(estado.itens, m, estado.lancamentos));
-  const pe = `<tr class="total"><td>Total saídas</td>${tot.map((t) => `<td class="neg">${R(t.saidas)}</td>`).join('')}</tr>
-    <tr class="total"><td>Total entradas</td>${tot.map((t) => `<td class="pos">${R(t.entradas)}</td>`).join('')}</tr>
-    <tr class="total sobra"><td>Sobra</td>${tot.map((t) => `<td class="${t.sobra < 0 ? 'neg' : ''}">${R(t.sobra)}</td>`).join('')}</tr>`;
-  return `${navMes()}
+  const t3 = (k) => Math.round(tot.reduce((s, t) => s + t[k], 0) * 100) / 100;
+  const pe = `<tr class="total"><td>Total saídas</td>${tot.map((t) => `<td class="neg">${R(t.saidas)}</td>`).join('')}<td class="neg td-tri">${R(t3('saidas'))}</td></tr>
+    <tr class="total"><td>Total entradas</td>${tot.map((t) => `<td class="pos">${R(t.entradas)}</td>`).join('')}<td class="pos td-tri">${R(t3('entradas'))}</td></tr>
+    <tr class="total sobra"><td>Sobra</td>${tot.map((t) => `<td class="${t.sobra < 0 ? 'neg' : ''}">${R(t.sobra)}</td>`).join('')}<td class="td-tri ${t3('sobra') < 0 ? 'neg' : ''}">${R(t3('sobra'))}</td></tr>`;
+  return `<section class="tri">
+    <div class="tri-cab"><h2>${n}º trimestre ${a}</h2><span class="tri-meses">${meses.length > 1 ? `${esc(nomeMes(meses[0]).split(' ')[0])} a ${esc(nomeMes(meses.at(-1)).split(' ')[0])}` : esc(nomeMes(meses[0]).split(' ')[0])}</span>
+      <span class="tri-sobra">Sobra no trimestre: <b class="${t3('sobra') < 0 ? 'neg' : 'pos'}">${R(t3('sobra'))}</b></span></div>
+    <div class="tabela-wrap"><table>${cab}${corpo}${pe}</table></div></section>`;
+}
+
+function telaPlanilha() {
+  const ini = inicioTri(mesSel);
+  const blocos = [0, 3, 6].map((d) => addMes(ini, d));
+  const fim = addMes(ini, 8);
+  return `<div class="mes-nav">
+      <button data-acao="mes" data-d="-3" aria-label="Trimestre anterior">‹</button>
+      <div class="titulo">${esc(curtoMes(inicioTri(mesAtual()) === ini && mesAtual() > ini ? mesAtual() : ini))} – ${esc(curtoMes(fim))}</div>
+      <button data-acao="mes" data-d="3" aria-label="Próximo trimestre">›</button>
+    </div>${inicioTri(mesAtual()) !== ini ? '<button class="hoje-btn" data-acao="hoje">voltar para o trimestre atual</button>' : ''}
     <p class="texto-suave" style="text-align:center">Toque em qualquer valor para editar · o número antes do nome é o dia de vencimento · ✓ = pago/recebido</p>
-    <div class="tabela-wrap"><table>${cab}${corpo}${pe}</table></div>`;
+    ${blocos.map(blocoTrimestre).join('')}`;
 }
 
 /* ---------- Tela Itens ---------- */
@@ -438,7 +466,7 @@ const MENU = [
   { secao: 'Visão geral', itens: [{ aba: 'painel', nome: 'Dashboard', ic: '◈' }] },
   { secao: 'Financeiro', pilar: true, itens: [
     { aba: 'mes', nome: 'Mês atual', ic: '◉' },
-    { aba: 'planilha', nome: 'Planilha 12 meses', ic: '▦' },
+    { aba: 'planilha', nome: 'Planilha por trimestre', ic: '▦' },
     { aba: 'itens', nome: 'Contas e receitas', ic: '☰' },
   ] },
   { secao: 'Pesquisa', pilar: true, itens: [{ aba: 'decisoes', nome: 'Decisões de compra', ic: '⚖︎', selo: 'IA' }] },
@@ -776,7 +804,7 @@ document.addEventListener('click', (e) => {
   if (el && acoes[el.dataset.acao]) { e.preventDefault(); acoes[el.dataset.acao](el); }
 });
 
-const TITULOS = { conta: 'Minha conta', painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha 12 meses', itens: 'Contas e receitas', mais: 'Configurações' };
+const TITULOS = { conta: 'Minha conta', painel: 'Dashboard', mes: 'Mês atual', planilha: 'Planilha por trimestre', itens: 'Contas e receitas', mais: 'Configurações' };
 
 function render() {
   // guarda o foco para não perder o campo ao redesenhar (ex.: tabela de notas)
@@ -827,5 +855,5 @@ render();
 sincronizar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=1798388285').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=1798388400').catch(() => {});
 }
